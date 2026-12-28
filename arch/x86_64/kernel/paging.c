@@ -76,6 +76,7 @@ aios_paging_status_t aios_x86_64_map_page(
     if (!aios_x86_64_is_canonical(virtual_address))
         return AIOS_PAGING_NON_CANONICAL_ADDRESS;
     if ((root_physical & (PAGE_SIZE - 1)) != 0 ||
+        (virtual_address & (PAGE_SIZE - 1)) != 0 ||
         (physical_address & (PAGE_SIZE - 1)) != 0 ||
         (physical_address & ~AIOS_X86_64_PAGE_ADDRESS_MASK) != 0)
         return AIOS_PAGING_UNALIGNED_ADDRESS;
