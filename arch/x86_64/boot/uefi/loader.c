@@ -195,8 +195,7 @@ static EFI_STATUS allocate_frame_bitmap(
     frame_count = (max_usable_end + AIOS_PAGE_SIZE - 1) / AIOS_PAGE_SIZE;
     if (frame_count > UINT64_MAX - 7) return EFI_OUT_OF_RESOURCES;
     bytes = (frame_count + 7) / 8;
-    if (bytes == 0 || bytes > AIOS_MAX_FRAME_BITMAP_BYTES ||
-        bytes > (uint64_t)(UINTN)-1)
+    if (bytes == 0 || bytes > AIOS_MAX_FRAME_BITMAP_BYTES)
         return EFI_OUT_OF_RESOURCES;
 
     *bitmap_size = (UINTN)bytes;
