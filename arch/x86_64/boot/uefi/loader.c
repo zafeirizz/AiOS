@@ -7,7 +7,7 @@
 #include "../../include/boot_protocol.h"
 
 #define AIOS_RAW_MAP_BYTES (256u * 1024u)
-#define AIOS_MAP_CAPACITY 1024u
+#define AIOS_MAP_CAPACITY 8192u
 #define AIOS_PAGE_SIZE UINT64_C(4096)
 
 static EFI_GUID loaded_image_guid =
@@ -76,12 +76,13 @@ static EFI_STATUS place_kernel(const void *file, const aios_elf64_image_t *elf,
 
     for (i = 0; i < elf->segment_count; ++i) {
         const aios_elf64_segment_t *s = &elf->segments[i];
-        uint64_t pages = (s->memory_size + AIOS_PAGE_SIZE - 1) / AIOS_PAGE_SIZE;
+        uint64_t pages;
         EFI_PHYSICAL_ADDRESS address = s->physical_address;
         EFI_STATUS status;
 
         if (s->memory_size > UINT64_MAX - (AIOS_PAGE_SIZE - 1))
             return EFI_LOAD_ERROR;
+        pages = (s->memory_size + AIOS_PAGE_SIZE - 1) / AIOS_PAGE_SIZE;
         status = uefi_call_wrapper(BS->AllocatePages, 4, AllocateAddress,
                                    EfiLoaderData, (UINTN)pages, &address);
         if (EFI_ERROR(status)) return status;
