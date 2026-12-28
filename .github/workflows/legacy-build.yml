@@ -37,6 +37,14 @@ jobs:
           gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only \
             arch/x86_64/tests/boot_protocol_layout.c
 
+      - name: Test x86-64 memory map analysis
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/kernel/memory_map.c \
+            arch/x86_64/tests/memory_map_test.c \
+            -o /tmp/aios-memory-map-test
+          /tmp/aios-memory-map-test
+
       - name: Build legacy ISO
         run: |
           make clean
