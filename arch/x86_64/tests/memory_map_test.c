@@ -41,12 +41,12 @@ int main(void) {
     assert(aios_memory_map_analyze(&info, &summary) ==
            AIOS_MEMORY_MAP_REGION_OVERFLOW);
 
-    info = make_info(regions, 3);
-    regions[0].base = 0x100000;
-    regions[0].length = UINT64_MAX;
+    info = make_info(regions, 2);
+    regions[0].base = 0;
+    regions[0].length = UINT64_MAX - 100;
     regions[0].type = AIOS_MEMORY_USABLE;
-    regions[1].base = 0x200000;
-    regions[1].length = 1;
+    regions[1].base = 0;
+    regions[1].length = 200;
     regions[1].type = AIOS_MEMORY_USABLE;
     assert(aios_memory_map_analyze(&info, &summary) ==
            AIOS_MEMORY_MAP_TOTAL_OVERFLOW);
