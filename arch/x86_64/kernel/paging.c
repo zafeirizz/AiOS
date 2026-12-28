@@ -40,10 +40,11 @@ static aios_paging_status_t next_table(
 
     if ((entry & ENTRY_PRESENT) != 0) {
         if ((entry & ENTRY_LARGE) != 0) return AIOS_PAGING_BAD_TABLE;
-        if (user_mapping && (entry & ENTRY_USER) == 0) {
-            entry |= ENTRY_USER;
-            parent[index] = entry;
-        }
+        /* Leaf permissions enforce RO/supervisor access; parent levels must
+         * permit writes, and must permit user access for user leaf mappings. */
+        entry |= ENTRY_WRITABLE;
+        if (user_mapping) entry |= ENTRY_USER;
+        parent[index] = entry;
         physical = entry & AIOS_X86_64_PAGE_ADDRESS_MASK;
     } else {
         if (!ops->allocate_page(ops->context, &physical))
