@@ -64,12 +64,13 @@ DECLARE_ISR(28); DECLARE_ISR(29); DECLARE_ISR(30); DECLARE_ISR(31);
 static uint64_t gdt[7] __attribute__((aligned(16)));
 static aios_tss64_t tss;
 static aios_idt_gate_t idt[256] __attribute__((aligned(16)));
+static uint8_t double_fault_stack[16384] __attribute__((aligned(16)));
 
-static void set_idt_gate(unsigned vector, void (*handler)(void)) {
+static void set_idt_gate(unsigned vector, void (*handler)(void), uint8_t ist) {
     uint64_t address = (uint64_t)(uintptr_t)handler;
     idt[vector].offset_low = (uint16_t)address;
     idt[vector].selector = KERNEL_CODE_SELECTOR;
-    idt[vector].ist = 0;
+    idt[vector].ist = (uint8_t)(ist & 0x7u);
     idt[vector].attributes = IDT_INTERRUPT_GATE;
     idt[vector].offset_middle = (uint16_t)(address >> 16);
     idt[vector].offset_high = (uint32_t)(address >> 32);
@@ -111,6 +112,8 @@ void aios_descriptor_tables_init(void) {
     gdt[4] = GDT_USER_CODE;
 
     tss.rsp0 = (uint64_t)(uintptr_t)aios_boot_stack_top;
+    tss.ist1 = (uint64_t)(uintptr_t)(double_fault_stack +
+                                     sizeof(double_fault_stack));
     tss.iomap_base = (uint16_t)sizeof(tss);
     install_tss_descriptor();
 
@@ -120,9 +123,12 @@ void aios_descriptor_tables_init(void) {
     __asm__ volatile ("ltr %0" : : "r"(tss_selector));
 
     for (i = 0; i < 256; ++i)
-        set_idt_gate(i, aios_isr_unexpected);
+        set_idt_gate(i, aios_isr_unexpected, 0);
     for (i = 0; i < 32; ++i)
-        set_idt_gate(i, exception_handlers[i]);
+        set_idt_gate(i, exception_handlers[i], 0);
+    /* A dedicated IST stack keeps double-fault reporting independent of the
+     * potentially corrupted stack that caused the original failure. */
+    set_idt_gate(8, exception_handlers[8], 1);
 
     idt_pointer.limit = (uint16_t)(sizeof(idt) - 1);
     idt_pointer.base = (uint64_t)(uintptr_t)idt;
