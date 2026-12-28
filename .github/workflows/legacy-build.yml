@@ -34,10 +34,10 @@ jobs:
 
       - name: Validate actual kernel ELF against loader contract
         run: |
-          gcc -std=c11 -Wall -Wextra -Werror \\
-            -Iarch/x86_64/boot/uefi \\
-            arch/x86_64/boot/uefi/elf64.c \\
-            arch/x86_64/tests/elf64_file_check.c \\
+          gcc -std=c11 -Wall -Wextra -Werror \
+            -Iarch/x86_64/boot/uefi \
+            arch/x86_64/boot/uefi/elf64.c \
+            arch/x86_64/tests/elf64_file_check.c \
             -o /tmp/aios-elf64-file-check
           /tmp/aios-elf64-file-check arch/x86_64/build/kernel.elf
 
