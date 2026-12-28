@@ -96,7 +96,7 @@ aios_uefi_memory_map_convert(const void *source, size_t map_size,
         output[i].base = base;
         output[i].length = length;
         output[i].type = aios_type(type);
-        output[i].attributes = (uint32_t)read_u64(descriptor + 32);
+        output[i].attributes = read_u64(descriptor + 32);
     }
 
     *output_count = count;
