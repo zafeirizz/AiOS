@@ -1,11 +1,11 @@
-# x86-64 platform
+# AiOS x86-64 platform
 
-This platform is separate from the legacy 32-bit implementation under
-`kernel/`. Its first code milestone is a freestanding ELF64 kernel image.
+The x86-64 implementation is a separate platform target. It does not link
+legacy 32-bit objects from `kernel/`.
 
 ## Build
 
-On a Linux x86-64 host with GCC and GNU binutils:
+On Linux with GCC and GNU binutils:
 
 ```sh
 make -C arch/x86_64 clean all
@@ -13,41 +13,75 @@ file arch/x86_64/build/kernel.elf
 readelf -h arch/x86_64/build/kernel.elf
 ```
 
-The output is an ELF64 x86-64 kernel linked at 1 MiB. It is not yet a
-bootable UEFI image: a UEFI PE32+ loader still needs to load this ELF image,
-collect the memory map and ACPI/framebuffer data, call ExitBootServices, and
-transfer control according to the handoff contract.
+The kernel is a freestanding ELF64 x86-64 executable linked at 1 MiB.
+The GNU-EFI loader is built separately:
 
-## Entry contract
+```sh
+make -C arch/x86_64/boot/uefi clean all
+```
 
-The loader must enter in 64-bit long mode with paging enabled and pass a
-pointer to `aios_boot_info_t` in RDI. The kernel entry installs a 16 KiB
-stack, then calls the C early-init routine. The kernel currently initializes
-COM1 and validates the v1 handoff structure before halting.
+The UEFI loader expects `kernel.elf` in the root of the EFI system
+partition and the fallback application at `EFI/BOOT/BOOTX64.EFI`.
+The OVMF smoke test assembles that layout and attempts a complete
+firmware-to-kernel boot:
 
-## Current implementation
+```sh
+bash arch/x86_64/boot/uefi/ovmf-smoke-test.sh
+```
 
-- Dedicated x86-64 assembly entry and stack.
-- Bounds-checked ELF64 `ET_EXEC` parser for x86-64 kernel load segments,
-  including alignment, file bounds, physical overlap and executable entry checks.
-- Independent ELF64 linker script and build target.
-- Freestanding COM1 serial output.
-- Validation of boot-info magic, version, size and memory-map metadata.
-- Checked memory-map traversal with overflow detection and usable-RAM accounting.
-- Byte-wise descriptor reads, so firmware descriptor stride and unaligned
-  map storage do not cause undefined unaligned structure accesses.
-- Full 64-bit firmware memory attributes are preserved in the boot protocol.
-- PE32+ UEFI application source and GNU-EFI build target; the loader reads
-  `\\kernel.elf`, validates ELF64 load segments, allocates their physical
-  pages, builds the versioned handoff, retries `ExitBootServices`, and jumps
-  to the kernel using the documented RDI handoff ABI.
-- Rejects overlapping physical memory descriptors to prevent ambiguous
-  usable-memory accounting.
-- Hosted unit tests for extended descriptor stride, unaligned map storage,
-  malformed layouts, range overflow, total overflow and overlap.
+The firmware integration is still under active validation. A successful
+compile is not treated as proof of a successful firmware handoff; CI must
+observe the kernel's serial entry and memory-map markers.
 
-No legacy `-m32` objects are linked into this image. The PE32+ UEFI loader
-now has an ELF64 segment validator, firmware memory-map adapter, page-based
-kernel placement, ACPI RSDP discovery and an `ExitBootServices` handoff path.
-It is built with GNU-EFI. It is not yet considered boot-verified until the
-OVMF/QEMU integration test confirms the complete firmware-to-kernel path.
+## Entry and boot protocol
+
+The UEFI loader enters through the x86-64 GNU-EFI ABI, loads and validates
+the ELF64 kernel, places its load segments at their required physical
+addresses, builds the versioned `aios_boot_info_t` handoff, obtains the final
+firmware memory map, calls `ExitBootServices`, and jumps to the kernel.
+The handoff pointer is passed in RDI. The assembly entry installs a dedicated
+16 KiB stack before calling C early initialization.
+
+The boot protocol is deliberately independent of UEFI headers. It contains
+the firmware memory map, kernel physical/virtual image information, ACPI RSDP
+address and a framebuffer descriptor reserved for the graphics milestone.
+The kernel validates the structure and every memory-map range before using
+it. Firmware memory must not be accessed through stale boot-service
+interfaces after `ExitBootServices`.
+
+## Implemented x86-64 foundations
+
+- Dedicated assembly entry, stack and ELF64 linker script.
+- Bounds-checked ELF64 `ET_EXEC` parser with load-segment alignment, bounds,
+  overlap, address-overflow and executable-entry validation.
+- PE32+ UEFI loader with filesystem access, kernel placement, ACPI RSDP
+  discovery, firmware memory-map conversion and ExitBootServices retry.
+- COM1 early logging and boot-info validation.
+- Checked memory-map traversal, including extended/unaligned descriptor
+  layouts, overlap rejection and overflow-safe usable-memory accounting.
+- Bitmap-backed 4 KiB physical frame allocator. It only marks complete pages
+  inside usable regions as free and rounds caller-supplied reserved ranges
+  outward to page boundaries.
+- Four-level x86-64 page-table mapper for 4 KiB pages. It validates canonical
+  virtual addresses, page alignment, physical-address width, leaf flags and
+  existing mappings; it creates intermediate tables through caller-provided
+  allocation and physical-to-virtual resolution callbacks.
+- Hosted tests for memory-map analysis, frame allocation, ELF parsing,
+  firmware descriptor conversion and page-table mapping.
+
+## Deliberately not activated yet
+
+The frame allocator and page-table mapper are compiled into the kernel and
+host-tested, but are not yet used to replace the firmware's active page tables.
+That activation requires an explicit reservation/ownership plan for the
+kernel image, loader allocations, boot-info structure, memory-map storage,
+allocator bitmap, page-table pages, stack and framebuffer. It also requires
+an identity/higher-half mapping policy and CPU feature setup (including NXE
+before installing NX leaf flags). The kernel currently validates the handoff,
+reports usable memory, and halts.
+
+The scheduler, Ring 3 process entry, syscall ABI, IPC, native AiFS filesystem,
+AEX executable loader, user-space services and cross-architecture ports remain
+future implementation milestones. Windows PE, Linux ELF/AppImage and macOS
+Mach-O compatibility require separate ABI/runtime layers; they are not
+provided merely by the x86-64 kernel.
