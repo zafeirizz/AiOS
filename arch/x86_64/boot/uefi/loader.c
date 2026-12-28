@@ -53,6 +53,7 @@ static EFI_GUID acpi20_guid =
 extern void aios_uefi_jump_kernel(uint64_t entry, aios_boot_info_t *info);
 
 static EFI_STATUS fail(EFI_STATUS status, CHAR16 *message) {
+    serial_text("UEFI ERROR: loader stopped before kernel handoff");
     Print(L"AiOS UEFI loader: %s (status %r)\r\n", message, status);
     return status;
 }
