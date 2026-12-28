@@ -91,6 +91,14 @@ jobs:
       - name: Build PE32+ UEFI loader
         run: make -C arch/x86_64/boot/uefi clean all
 
+      - name: Verify UEFI loader baseline instruction set
+        run: |
+          if objdump -d arch/x86_64/boot/uefi/build/loader.o | \
+            grep -E '\\b(shrx|shlx|sarx|rorx|andn|bextr|blsi|blsmsk|blsr|pdep|pext|pinsrq|pinsrb|pinsrd|crc32|v[a-z0-9]+)\\b'; then
+            echo "UEFI loader object contains instructions beyond baseline x86-64"
+            exit 1
+          fi
+
       - name: Record UEFI loader symbols for boot diagnostics
         run: |
           nm -n arch/x86_64/boot/uefi/build/loader.so | tail -40
