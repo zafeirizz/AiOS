@@ -3,6 +3,7 @@
 #include "../include/boot_protocol.h"
 #include "../include/memory_map.h"
 #include "../include/frame_allocator.h"
+#include "../include/descriptor_tables.h"
 
 #define COM1 0x3F8u
 
@@ -90,6 +91,9 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
     serial_init();
     serial_write("\nAiOS x86-64 kernel entered.\n");
 
+    aios_descriptor_tables_init();
+    serial_write("GDT, TSS and IDT installed.\n");
+
     if (!boot_info_valid(boot_info)) {
         serial_write("BOOT ERROR: invalid or unsupported boot-info structure.\n");
         for (;;) __asm__ volatile ("cli; hlt");
@@ -168,5 +172,26 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
 
     serial_write("Paging mapper is ready for controlled page-table activation.\n");
 
+    for (;;) __asm__ volatile ("cli; hlt");
+}
+
+void aios_x86_64_exception_dispatch(
+    const aios_x86_64_exception_frame_t *frame) {
+    uint64_t fault_address = 0;
+    serial_write("\nFATAL: x86-64 exception vector ");
+    serial_write_hex(frame->vector);
+    serial_write(", error ");
+    serial_write_hex(frame->error_code);
+    serial_write(", RIP ");
+    serial_write_hex(frame->rip);
+    serial_write(", CS ");
+    serial_write_hex(frame->cs);
+    serial_write(".\n");
+    if (frame->vector == 14u) {
+        __asm__ volatile ("mov %%cr2, %0" : "=r"(fault_address));
+        serial_write("Page-fault address: ");
+        serial_write_hex(fault_address);
+        serial_write(".\n");
+    }
     for (;;) __asm__ volatile ("cli; hlt");
 }
