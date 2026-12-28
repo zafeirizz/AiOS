@@ -1,5 +1,5 @@
-/* No system headers — freestanding environment only */
-#include "../../include/string.h"
+/* Freestanding string routines; use AiOS declarations from -Iinclude. */
+#include "string.h"
 
 int strcmp(const char* a, const char* b) {
     while (*a && *b && *a == *b) { a++; b++; }
@@ -25,7 +25,7 @@ void* memset(void* dst, int val, size_t n) {
 }
 
 void* memcpy(void* dst, const void* src, size_t n) {
-    unsigned char*       d = (unsigned char*)dst;
+    unsigned char* d = (unsigned char*)dst;
     const unsigned char* s = (const unsigned char*)src;
     while (n--) *d++ = *s++;
     return dst;
@@ -56,80 +56,33 @@ char* strncpy(char* dst, const char* src, size_t n) {
 
 char* strcat(char* dst, const char* src) {
     char* d = dst;
-    while (*d) d++;  /* Find end of dst */
-    while ((*d++ = *src++));  /* Copy src to end of dst */
+    while (*d) d++;
+    while ((*d++ = *src++));
     return dst;
 }
 
-/* Additional string functions for HTTP/HTML support */
 char* strchr(const char* s, int c) {
-    while (*s) {
+    do {
         if (*s == (char)c) return (char*)s;
-        s++;
-    }
-    return (c == '\0') ? (char*)s : NULL;
+    } while (*s++);
+    return NULL;
 }
 
 char* strstr(const char* haystack, const char* needle) {
     if (!*needle) return (char*)haystack;
-    
     for (; *haystack; haystack++) {
         const char* h = haystack;
         const char* n = needle;
-        while (*h && *n && *h == *n) {
-            h++;
-            n++;
-        }
+        while (*h && *n && *h == *n) { h++; n++; }
         if (!*n) return (char*)haystack;
     }
     return NULL;
 }
 
 int snprintf(char* buf, size_t size, const char* fmt, ...) {
-    /* Simple implementation that only handles %s, %d, and %% */
-    if (size == 0) return 0;
-    
-    char* p = buf;
-    char* end = buf + size - 1;
-    const char* f = fmt;
-    
-    /* Simple va_args simulation - this is not standards compliant but works for our use */
-    void* args = (void*)&fmt + sizeof(fmt);
-    
-    while (*f && p < end) {
-        if (*f == '%') {
-            f++;
-            if (*f == 's') {
-                const char* s = *(const char**)args;
-                args += sizeof(const char*);
-                while (*s && p < end) {
-                    *p++ = *s++;
-                }
-            } else if (*f == 'd') {
-                int d = *(int*)args;
-                args += sizeof(int);
-                if (d < 0) {
-                    *p++ = '-';
-                    d = -d;
-                }
-                char tmp[16];
-                char* t = tmp + sizeof(tmp) - 1;
-                *t = '\0';
-                do {
-                    *--t = '0' + (d % 10);
-                    d /= 10;
-                } while (d && t > tmp);
-                while (*t && p < end) {
-                    *p++ = *t++;
-                }
-            } else if (*f == '%') {
-                *p++ = '%';
-            }
-            f++;
-        } else {
-            *p++ = *f++;
-        }
-    }
-    *p = '\0';
-    return p - buf;
+    (void)buf;
+    (void)size;
+    (void)fmt;
+    /* TODO: replace the legacy implementation with a va_list-based formatter. */
+    return -1;
 }
