@@ -43,6 +43,9 @@ int main(void) {
     assert(aios_x86_64_map_page(&ops, 0x1000,
         UINT64_C(0x0000800000000000), 0xB000, flags) ==
         AIOS_PAGING_NON_CANONICAL_ADDRESS);
+    assert(aios_x86_64_map_page(&ops, 0x1000,
+        UINT64_C(0x00007FFFFFFFF000), 0xB000, flags) ==
+        AIOS_PAGING_NON_CANONICAL_ADDRESS);
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x400001,
         0xB000, flags) == AIOS_PAGING_UNALIGNED_ADDRESS);
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x800000,
@@ -65,9 +68,9 @@ int main(void) {
         0x200000, AIOS_X86_64_PAGE_WRITABLE) == AIOS_PAGING_OK);
     assert((pages[2][1] & (AIOS_X86_64_PAGE_ADDRESS_MASK |
         AIOS_X86_64_PAGE_PRESENT | AIOS_X86_64_PAGE_WRITABLE |
-        UINT64_C(0x080))) ==
+        AIOS_X86_64_PAGE_LARGE)) ==
         (0x200000 | AIOS_X86_64_PAGE_PRESENT |
-         AIOS_X86_64_PAGE_WRITABLE | UINT64_C(0x080)));
+         AIOS_X86_64_PAGE_WRITABLE | AIOS_X86_64_PAGE_LARGE);
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x200000,
         0x200000, flags) == AIOS_PAGING_BAD_TABLE);
     assert(aios_x86_64_map_large_page(&ops, 0x1000, 0x201000,
