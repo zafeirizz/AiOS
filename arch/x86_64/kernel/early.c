@@ -135,7 +135,7 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
         };
         aios_frame_allocator_status_t status =
             aios_frame_allocator_init(
-                &allocator, (uint8_t *)(uintptr_t)bitmap,
+                &allocator, (uint8_t *)(uintptr_t)bitmap_address,
                 (size_t)bitmap_size, boot_info,
                 reserved_ranges,
                 sizeof(reserved_ranges) / sizeof(reserved_ranges[0]));
