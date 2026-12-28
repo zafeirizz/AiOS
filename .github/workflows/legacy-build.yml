@@ -1,0 +1,42 @@
+name: Legacy 32-bit build
+
+on:
+  push:
+    branches:
+      - main
+      - "aios/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-build:
+    name: Build Multiboot2 legacy image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            make nasm gcc-i686-linux-gnu binutils-i686-linux-gnu \
+            grub-pc-bin xorriso
+
+      - name: Build ISO
+        run: |
+          make clean
+          make
+
+      - name: Verify image exists
+        run: test -s myos.iso
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: aios-legacy-i386-iso
+          path: myos.iso
+          if-no-files-found: error
