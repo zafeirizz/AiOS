@@ -6,7 +6,7 @@
 
 #define TEST_PAGES 8
 static uint64_t pages[TEST_PAGES][512];
-static uint64_t next_page = 0x1000;
+static uint64_t next_page = 0x2000;
 
 static int allocate_page(void *context, uint64_t *physical) {
     (void)context;
