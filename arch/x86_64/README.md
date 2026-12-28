@@ -31,6 +31,8 @@ COM1 and validates the v1 handoff structure before halting.
 - Independent ELF64 linker script and build target.
 - Freestanding COM1 serial output.
 - Validation of boot-info magic, version, size and memory-map metadata.
+- Checked memory-map traversal with overflow detection and usable-RAM accounting.
+- Hosted unit tests for malformed layouts, region overflow and total-size overflow.
 
 No legacy `-m32` objects are linked into this image. The next milestone is
 the PE32+ UEFI loader and an OVMF/QEMU boot test.
