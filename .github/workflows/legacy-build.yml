@@ -29,6 +29,14 @@ jobs:
       - name: Build freestanding x86-64 kernel
         run: make -C arch/x86_64 clean all
 
+      - name: Verify x86-64 kernel baseline instruction set
+        run: |
+          if objdump -d arch/x86_64/build/*.o | \
+            grep -E '\\b(shrx|shlx|sarx|rorx|andn|bextr|blsi|blsmsk|blsr|pdep|pext|pinsrq|pinsrb|pinsrd|crc32|v[a-z0-9]+)\\b'; then
+            echo "x86-64 kernel objects contain instructions beyond baseline x86-64"
+            exit 1
+          fi
+
       - name: Verify x86-64 kernel format
         run: readelf -h arch/x86_64/build/kernel.elf | grep -E 'Class:.*ELF64|Machine:.*Advanced Micro Devices X86-64'
 
