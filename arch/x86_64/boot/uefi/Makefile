@@ -9,7 +9,7 @@ EFI_LINKER_SCRIPT ?= /usr/lib/elf_x86_64_efi.lds
 EFI_LIBDIR ?= /usr/lib
 
 BUILD := build
-EFI_CFLAGS := -O2 -Wall -Wextra -Werror -fpic -ffreestanding \
+EFI_CFLAGS := -g -O2 -Wall -Wextra -Werror -fpic -ffreestanding \
               -fno-stack-protector -fno-stack-check -fshort-wchar \
               -mno-red-zone -maccumulate-outgoing-args \
               -DEFI_FUNCTION_WRAPPER -I$(EFI_INCLUDE) -I$(EFI_ARCH_INCLUDE)
@@ -36,7 +36,7 @@ $(BUILD)/handoff.o: handoff.S | $(BUILD)
 
 $(BUILD)/loader.so: $(EFI_OBJECTS)
 	$(LD) -nostdlib -znocombreloc -T $(EFI_LINKER_SCRIPT) -shared -Bsymbolic \
-		-L$(EFI_LIBDIR) -o $@ $(EFI_CRT) $(EFI_OBJECTS) -lefi -lgnuefi
+		-L$(EFI_LIBDIR) -Map=$(BUILD)/loader.map -o $@ $(EFI_CRT) $(EFI_OBJECTS) -lefi -lgnuefi
 
 $(BUILD)/BOOTX64.EFI: $(BUILD)/loader.so
 	readelf -h $<
