@@ -64,6 +64,14 @@ jobs:
           /tmp/aios-frame-allocator-test
 
 
+      - name: Test x86-64 page-table mapping
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/kernel/paging.c \
+            arch/x86_64/tests/paging_test.c \
+            -o /tmp/aios-paging-test
+          /tmp/aios-paging-test
+
       - name: Test UEFI memory map conversion
         run: |
           gcc -std=c11 -Wall -Wextra -Werror \
