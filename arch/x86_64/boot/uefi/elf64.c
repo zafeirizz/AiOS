@@ -72,10 +72,12 @@ aios_elf64_parse(const void *file, size_t file_size, aios_elf64_image_t *image) 
         memsz = u64(p + 40);
         align = u64(p + 48);
 
-        if (memsz == 0 || filesz > memsz || paddr != vaddr ||\n            (paddr & UINT64_C(0xFFF)) != 0 ||
+        if (memsz == 0 || filesz > memsz || paddr != vaddr ||
+            (paddr & UINT64_C(0xFFF)) != 0 ||
             !range_in_file(offset, filesz, file_size) ||
             !add_ok(paddr, memsz, &pend) ||
-            !add_ok(vaddr, memsz, &vend) ||\n            pend > UINT64_MAX - UINT64_C(0xFFF) ||
+            !add_ok(vaddr, memsz, &vend) ||
+            pend > UINT64_MAX - UINT64_C(0xFFF) ||
             (align > 1 && ((align & (align - 1)) != 0 ||
                            (vaddr % align) != (offset % align))))
             return AIOS_ELF64_BAD_SEGMENT;
