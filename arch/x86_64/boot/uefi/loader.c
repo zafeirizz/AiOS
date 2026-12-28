@@ -23,6 +23,23 @@ extern void aios_uefi_jump_kernel(uint64_t entry, aios_boot_info_t *info);
 
 static EFI_SYSTEM_TABLE *g_system_table;
 
+static void debug_write(const char *message) {
+    const uint16_t port = 0x402u;
+    while (*message != '\0') {
+        uint8_t value = (uint8_t)*message++;
+        __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+    }
+}
+
+static void debug_status(EFI_STATUS status) {
+    static const char digits[] = "0123456789ABCDEF";
+    int shift;
+    for (shift = 60; shift >= 0; shift -= 4) {
+        uint8_t value = (uint8_t)digits[(status >> shift) & 0xFu];
+        __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(0x402u));
+    }
+}
+
 static void console_write(CHAR16 *message) {
     if (g_system_table != NULL && g_system_table->ConOut != NULL)
         uefi_call_wrapper(g_system_table->ConOut->OutputString, 2,
@@ -30,6 +47,9 @@ static void console_write(CHAR16 *message) {
 }
 
 static EFI_STATUS fail(EFI_STATUS status, CHAR16 *message) {
+    debug_write("UEFI: failure status=0x");
+    debug_status(status);
+    debug_write("\n");
     console_write(L"AiOS UEFI loader: ");
     console_write(message);
     console_write(L"\r\n");
@@ -140,19 +160,26 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
 
     InitializeLib(image, system_table);
     g_system_table = system_table;
+    debug_write("UEFI: entry\n");
     console_write(L"AiOS UEFI loader: starting\r\n");
 
+    debug_write("UEFI: loading kernel\n");
     status = load_kernel(image, &kernel_file, &kernel_size);
     if (EFI_ERROR(status)) return fail(status, L"opening kernel.elf");
+    debug_write("UEFI: kernel file loaded\n");
     console_write(L"AiOS UEFI loader: kernel file loaded\r\n");
 
+    debug_write("UEFI: validating ELF64\n");
     status = aios_elf64_parse(kernel_file, kernel_size, &elf) == AIOS_ELF64_OK
              ? EFI_SUCCESS : EFI_LOAD_ERROR;
     if (EFI_ERROR(status)) return fail(status, L"validating ELF64 kernel");
+    debug_write("UEFI: ELF64 validated\n");
     console_write(L"AiOS UEFI loader: ELF64 image validated\r\n");
 
+    debug_write("UEFI: placing kernel\n");
     status = place_kernel(kernel_file, &elf, &kernel_low, &kernel_high);
     if (EFI_ERROR(status)) return fail(status, L"placing kernel segments");
+    debug_write("UEFI: kernel segments placed\n");
     console_write(L"AiOS UEFI loader: kernel segments placed\r\n");
 
     status = uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData,
@@ -194,7 +221,8 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
         status = uefi_call_wrapper(BS->ExitBootServices, 2, image, map_key);
         if (!EFI_ERROR(status)) break;
     }
-    if (EFI_ERROR(status)) return status;
+    if (EFI_ERROR(status)) return fail(status, L"exiting boot services");
+    debug_write("UEFI: ExitBootServices success\n");
 
     aios_uefi_jump_kernel(elf.entry, boot);
     for (;;) __asm__ __volatile__("cli; hlt");
