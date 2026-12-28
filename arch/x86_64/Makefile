@@ -9,7 +9,7 @@ CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding \
 LDFLAGS := -nostdlib -z max-page-size=0x1000 -T linker.ld
 
 OBJECTS := $(BUILD)/entry.o $(BUILD)/early.o $(BUILD)/memory_map.o \
-           $(BUILD)/frame_allocator.o
+           $(BUILD)/frame_allocator.o $(BUILD)/paging.o
 
 .PHONY: all clean
 all: $(BUILD)/kernel.elf
@@ -27,6 +27,9 @@ $(BUILD)/memory_map.o: kernel/memory_map.c include/memory_map.h include/boot_pro
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/frame_allocator.o: kernel/frame_allocator.c include/frame_allocator.h include/memory_map.h include/boot_protocol.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/paging.o: kernel/paging.c include/paging.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/kernel.elf: $(OBJECTS) linker.ld
