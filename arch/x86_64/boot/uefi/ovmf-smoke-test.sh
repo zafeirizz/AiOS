@@ -8,6 +8,7 @@ EFI_APP="$UEFI_DIR/build/BOOTX64.EFI"
 WORK="${TMPDIR:-/tmp}/aios-uefi-smoke"
 ESP="$WORK/esp.img"
 SERIAL="$WORK/serial.log"
+DEBUG="$WORK/debug.log"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE.fd}"
 OVMF_VARS_TEMPLATE="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS.fd}"
 
@@ -51,7 +52,9 @@ timeout 20s qemu-system-x86_64 \
     -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
     -drive if=pflash,format=raw,file="$WORK/OVMF_VARS.fd" \
     -drive format=raw,file="$ESP" \
-    -serial "file:$SERIAL" -monitor none -display none -no-reboot
+    -serial "file:$SERIAL" \\
+    -debugcon "file:$DEBUG" -global isa-debugcon.iobase=0x402 \\
+    -monitor none -display none -no-reboot
 qemu_status=$?
 set -e
 
@@ -61,7 +64,9 @@ if [[ "$qemu_status" -ne 124 && "$qemu_status" -ne 0 ]]; then
 fi
 
 if ! grep -q "AiOS x86-64 kernel entered." "$SERIAL"; then
-    echo "Kernel entry marker not observed. Serial output:"
+    echo "Kernel entry marker not observed. UEFI debug output:"
+    cat "$DEBUG" 2>/dev/null || true
+    echo "Firmware serial output:"
     cat "$SERIAL" 2>/dev/null || true
     exit 1
 fi
