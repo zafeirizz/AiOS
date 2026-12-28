@@ -68,12 +68,13 @@ interfaces after `ExitBootServices`.
   allocates its bitmap from the highest usable physical address, passes it
   through the boot protocol, and the kernel initializes it after validating
   the firmware map. Only complete pages inside usable regions become free.
-- Four-level x86-64 page-table mapper for 4 KiB pages. It validates canonical
-  virtual addresses, page alignment, physical-address width, leaf flags and
-  existing mappings; it creates intermediate tables through caller-provided
-  allocation and physical-to-virtual resolution callbacks.
-- Hosted tests for memory-map analysis, frame allocation, ELF parsing,
-  firmware descriptor conversion and page-table mapping.
+- Four-level x86-64 page-table mapper for 4 KiB and 2 MiB pages. It validates
+  canonical address ranges, page alignment, physical-address width, leaf
+  flags and existing mappings; it creates intermediate tables through
+  caller-provided allocation and physical-to-virtual resolution callbacks.
+- Hosted tests for memory-map analysis, low-memory/frame reservations, ELF
+  parsing, firmware descriptor conversion, 4 KiB/2 MiB page mappings and
+  canonical-address boundary checks.
 
 ## Deliberately not activated yet
 
