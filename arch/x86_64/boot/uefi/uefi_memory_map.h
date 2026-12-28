@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include "../include/boot_protocol.h"
+#include "../../include/boot_protocol.h"
 
 typedef enum {
     AIOS_UEFI_MAP_OK = 0,
