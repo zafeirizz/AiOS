@@ -185,7 +185,6 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
     }
     if (EFI_ERROR(status)) return status;
 
-    Print(L"AiOS UEFI loader: ExitBootServices complete\r\n");
     aios_uefi_jump_kernel(elf.entry, boot);
     for (;;) __asm__ __volatile__("cli; hlt");
 }
