@@ -36,10 +36,18 @@ COM1 and validates the v1 handoff structure before halting.
 - Checked memory-map traversal with overflow detection and usable-RAM accounting.
 - Byte-wise descriptor reads, so firmware descriptor stride and unaligned
   map storage do not cause undefined unaligned structure accesses.
+- Full 64-bit firmware memory attributes are preserved in the boot protocol.
+- PE32+ UEFI application source and GNU-EFI build target; the loader reads
+  `\\kernel.elf`, validates ELF64 load segments, allocates their physical
+  pages, builds the versioned handoff, retries `ExitBootServices`, and jumps
+  to the kernel using the documented RDI handoff ABI.
 - Rejects overlapping physical memory descriptors to prevent ambiguous
   usable-memory accounting.
 - Hosted unit tests for extended descriptor stride, unaligned map storage,
   malformed layouts, range overflow, total overflow and overlap.
 
-No legacy `-m32` objects are linked into this image. The next milestone is
-the PE32+ UEFI loader and an OVMF/QEMU boot test.
+No legacy `-m32` objects are linked into this image. The PE32+ UEFI loader
+now has an ELF64 segment validator, firmware memory-map adapter, page-based
+kernel placement, ACPI RSDP discovery and an `ExitBootServices` handoff path.
+It is built with GNU-EFI. It is not yet considered boot-verified until the
+OVMF/QEMU integration test confirms the complete firmware-to-kernel path.
