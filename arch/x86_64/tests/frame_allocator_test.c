@@ -9,7 +9,8 @@ int main(void) {
         {0x0000, 0x10000, AIOS_MEMORY_RESERVED, 0},
         {0x10000, 0x10000, AIOS_MEMORY_USABLE, 0},
         {0x20000, 0x10000, AIOS_MEMORY_RESERVED, 0},
-        {0x30000, 0x20000, AIOS_MEMORY_USABLE, 0}
+        {0x30000, 0x20000, AIOS_MEMORY_USABLE, 0},
+        {0x100000000, 0x1000, AIOS_MEMORY_RESERVED, 0}
     };
     aios_boot_info_t boot = {0};
     aios_physical_range_t reserved[] = {
