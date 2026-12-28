@@ -85,9 +85,13 @@ aios_frame_allocator_init(aios_frame_allocator_t *allocator,
         if (!read_region(boot_info, i, &region) ||
             !add_u64(region.base, region.length, &end))
             return AIOS_FRAME_ALLOCATOR_BAD_MEMORY_MAP;
-        if (end > max_end) max_end = end;
+        /* The bitmap only needs indices through the highest usable frame.
+         * Reserved/MMIO ranges above RAM must not inflate its size. */
+        if (region.type == AIOS_MEMORY_USABLE && end > max_end)
+            max_end = end;
     }
 
+    if (max_end == 0) return AIOS_FRAME_ALLOCATOR_BAD_MEMORY_MAP;
     if (max_end > UINT64_MAX - (AIOS_PAGE_SIZE - 1))
         return AIOS_FRAME_ALLOCATOR_ADDRESS_OVERFLOW;
     frame_count = (max_end + AIOS_PAGE_SIZE - 1) / AIOS_PAGE_SIZE;
