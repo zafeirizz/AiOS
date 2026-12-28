@@ -63,7 +63,15 @@ static EFI_STATUS load_kernel(EFI_HANDLE image, void **file_buffer,
     status = uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData,
                                *file_size, file_buffer);
     if (EFI_ERROR(status)) return status;
-    status = uefi_call_wrapper(file->Read, 3, file, file_size, *file_buffer);
+    {
+        UINTN expected_size = *file_size;
+        status = uefi_call_wrapper(file->Read, 3, file, file_size, *file_buffer);
+        if (!EFI_ERROR(status) && *file_size != expected_size)
+            status = EFI_LOAD_ERROR;
+    }
+    uefi_call_wrapper(file->Close, 1, file);
+    uefi_call_wrapper(root->Close, 1, root);
+    uefi_call_wrapper(BS->FreePool, 1, info);
     return status;
 }
 
@@ -144,6 +152,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
                                AIOS_RAW_MAP_BYTES, &raw_map);
     if (EFI_ERROR(status)) return fail(status, L"allocating firmware map buffer");
 
+    SetMem(boot, sizeof(*boot), 0);
     boot->magic = AIOS_BOOT_INFO_MAGIC;
     boot->version = AIOS_BOOT_INFO_VERSION;
     boot->structure_size = sizeof(*boot);
