@@ -57,6 +57,8 @@ interfaces after `ExitBootServices`.
 - PE32+ UEFI loader with filesystem access, kernel placement, ACPI RSDP
   discovery, firmware memory-map conversion and ExitBootServices retry.
 - COM1 early logging and boot-info validation.
+- CPUID feature discovery, physical-address-width detection, EFER.NXE
+  activation when supported, and CR0.WP supervisor write protection.
 - Dedicated kernel/user GDT descriptors, a 64-bit TSS with a kernel entry
   stack, a 256-entry IDT, exception entry stubs and fatal exception reporting.
   Double faults use a dedicated IST stack.
@@ -76,15 +78,16 @@ interfaces after `ExitBootServices`.
 ## Deliberately not activated yet
 
 The frame allocator is initialized during boot and allocates one test page.
-The kernel now installs its own GDT, TSS and IDT, but external IRQ delivery
-remains disabled and the PIC/APIC interrupt controller is not initialized.
+The kernel now installs its own GDT, TSS and IDT, uses an IST stack for
+double faults, enables NXE when supported and sets CR0.WP. External IRQ
+delivery remains disabled and the PIC/APIC interrupt controller is not
+initialized.
 The page-table mapper is compiled into the kernel and host-tested, but is not
 yet used to replace the firmware's active page tables.
 That activation requires an explicit reservation/ownership plan for the
 kernel image, loader allocations, boot-info structure, memory-map storage,
 allocator bitmap, page-table pages, stack and framebuffer. It also requires
-an identity/higher-half mapping policy and CPU feature setup (including NXE
-before installing NX leaf flags). The kernel currently validates the handoff,
+an identity/higher-half mapping policy and an explicit page-permission plan. The kernel currently validates the handoff,
 reports usable memory, and halts.
 
 The scheduler, Ring 3 process entry, syscall ABI, IPC, native AiFS filesystem,
