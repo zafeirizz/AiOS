@@ -94,7 +94,8 @@ aios_frame_allocator_init(aios_frame_allocator_t *allocator,
     if (frame_count > UINT64_MAX - 7)
         return AIOS_FRAME_ALLOCATOR_ADDRESS_OVERFLOW;
     required_bytes = (frame_count + 7) / 8;
-    if (required_bytes > SIZE_MAX || required_bytes > bitmap_size)
+    if ((uint64_t)(size_t)required_bytes != required_bytes ||
+        required_bytes > bitmap_size)
         return AIOS_FRAME_ALLOCATOR_BITMAP_TOO_SMALL;
 
     bytes = (size_t)required_bytes;
