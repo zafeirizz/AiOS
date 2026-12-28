@@ -24,6 +24,14 @@ static uint16_t index_for(uint64_t address, unsigned shift) {
     return (uint16_t)((address >> shift) & UINT64_C(0x1FF));
 }
 
+static int canonical_range(uint64_t start, uint64_t size) {
+    uint64_t last;
+    if (size == 0 || UINT64_MAX - start < size - 1) return 0;
+    last = start + size - 1;
+    return aios_x86_64_is_canonical(start) &&
+           aios_x86_64_is_canonical(last);
+}
+
 static volatile uint64_t *resolve_table(
     const aios_paging_operations_t *ops, uint64_t physical) {
     if ((physical & (PAGE_SIZE - 1)) != 0 ||
@@ -74,7 +82,7 @@ aios_paging_status_t aios_x86_64_map_page(
     if (ops == NULL || ops->allocate_page == NULL ||
         ops->resolve_page == NULL)
         return AIOS_PAGING_BAD_ARGUMENT;
-    if (!aios_x86_64_is_canonical(virtual_address))
+    if (!canonical_range(virtual_address, PAGE_SIZE))
         return AIOS_PAGING_NON_CANONICAL_ADDRESS;
     if ((root_physical & (PAGE_SIZE - 1)) != 0 ||
         (virtual_address & (PAGE_SIZE - 1)) != 0 ||
@@ -118,7 +126,7 @@ aios_paging_status_t aios_x86_64_map_large_page(
     if (ops == NULL || ops->allocate_page == NULL ||
         ops->resolve_page == NULL)
         return AIOS_PAGING_BAD_ARGUMENT;
-    if (!aios_x86_64_is_canonical(virtual_address))
+    if (!canonical_range(virtual_address, large_page_size))
         return AIOS_PAGING_NON_CANONICAL_ADDRESS;
     if ((root_physical & (PAGE_SIZE - 1)) != 0 ||
         (virtual_address & (large_page_size - 1)) != 0 ||
@@ -142,7 +150,7 @@ aios_paging_status_t aios_x86_64_map_large_page(
         uint16_t index = index_for(virtual_address, 21);
         if ((pd[index] & ENTRY_PRESENT) != 0)
             return AIOS_PAGING_ALREADY_MAPPED;
-        pd[index] = physical_address | ENTRY_PRESENT | ENTRY_LARGE | flags;
+        pd[index] = physical_address | ENTRY_PRESENT | AIOS_X86_64_PAGE_LARGE | flags;
     }
     return AIOS_PAGING_OK;
 }
