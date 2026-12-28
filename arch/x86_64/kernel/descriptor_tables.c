@@ -23,7 +23,7 @@ typedef struct __attribute__((packed)) {
     uint64_t ist5;
     uint64_t ist6;
     uint64_t ist7;
-    uint32_t reserved2;
+    uint64_t reserved2;
     uint16_t reserved3;
     uint16_t iomap_base;
 } aios_tss64_t;
