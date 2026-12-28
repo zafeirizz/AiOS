@@ -5,7 +5,7 @@ OBJCOPY ?= objcopy
 BUILD := build
 CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding \
           -fno-stack-protector -fno-pic -fno-pie -fno-builtin \
-          -m64 -mno-red-zone -mcmodel=kernel -Iinclude
+          -m64 -mno-red-zone -mcmodel=small -Iinclude
 LDFLAGS := -nostdlib -z max-page-size=0x1000 -T linker.ld
 
 OBJECTS := $(BUILD)/entry.o $(BUILD)/early.o
