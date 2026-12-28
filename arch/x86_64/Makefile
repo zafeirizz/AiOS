@@ -3,7 +3,9 @@ LD      ?= ld
 OBJCOPY ?= objcopy
 
 BUILD := build
-CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding \
+CFLAGS := -std=c11 -O2 -march=x86-64 -mtune=generic \
+          -mno-sse4.1 -mno-sse4.2 -mno-avx -mno-bmi -mno-bmi2 \
+          -Wall -Wextra -Werror -ffreestanding \
           -fno-stack-protector -fno-pic -fno-pie -fno-builtin \
           -m64 -mno-red-zone -mcmodel=small -Iinclude
 LDFLAGS := -nostdlib -z max-page-size=0x1000 -T linker.ld
