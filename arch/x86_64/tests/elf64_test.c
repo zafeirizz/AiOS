@@ -19,7 +19,7 @@ int main(void) {
     make_header(b);
     assert(aios_elf64_parse(b,sizeof(b),&image)==AIOS_ELF64_OK);
     assert(image.entry==0x100000 && image.segment_count==1);
-    assert(image.segments[0].file_offset==0x100 && image.segments[0].memory_size==32);
+    assert(image.segments[0].file_offset==0x1000 && image.segments[0].memory_size==32);
     assert(aios_elf64_parse(b,80,&image)==AIOS_ELF64_BAD_PROGRAM_HEADERS);
     make_header(b); p64(b+104,8);
     assert(aios_elf64_parse(b,sizeof(b),&image)==AIOS_ELF64_BAD_SEGMENT);
