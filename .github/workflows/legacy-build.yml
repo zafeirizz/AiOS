@@ -24,7 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             make nasm gcc-i686-linux-gnu binutils-i686-linux-gnu \
-            grub-pc-bin xorriso mtools gnu-efi
+            grub-pc-bin xorriso mtools gnu-efi qemu-system-x86 ovmf
 
       - name: Build freestanding x86-64 kernel
         run: make -C arch/x86_64 clean all
@@ -63,6 +63,12 @@ jobs:
 
       - name: Build PE32+ UEFI loader
         run: make -C arch/x86_64/boot/uefi clean all
+
+      - name: Inspect kernel ELF program headers
+        run: readelf -l arch/x86_64/build/kernel.elf
+
+      - name: Boot x86-64 kernel through UEFI with OVMF
+        run: bash arch/x86_64/boot/uefi/ovmf-smoke-test.sh
 
       - name: Build legacy ISO
         run: |
