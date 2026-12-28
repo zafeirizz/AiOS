@@ -70,7 +70,7 @@ int main(void) {
         AIOS_X86_64_PAGE_PRESENT | AIOS_X86_64_PAGE_WRITABLE |
         AIOS_X86_64_PAGE_LARGE)) ==
         (0x200000 | AIOS_X86_64_PAGE_PRESENT |
-         AIOS_X86_64_PAGE_WRITABLE | AIOS_X86_64_PAGE_LARGE);
+         AIOS_X86_64_PAGE_WRITABLE | AIOS_X86_64_PAGE_LARGE));
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x200000,
         0x200000, flags) == AIOS_PAGING_BAD_TABLE);
     assert(aios_x86_64_map_large_page(&ops, 0x1000, 0x201000,
