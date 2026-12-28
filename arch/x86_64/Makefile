@@ -8,7 +8,7 @@ CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror -ffreestanding \
           -m64 -mno-red-zone -mcmodel=small -Iinclude
 LDFLAGS := -nostdlib -z max-page-size=0x1000 -T linker.ld
 
-OBJECTS := $(BUILD)/entry.o $(BUILD)/early.o $(BUILD)/memory_map.o
+OBJECTS := $(BUILD)/entry.o $(BUILD)/early.o $(BUILD)/memory_map.o \\\n           $(BUILD)/frame_allocator.o
 
 .PHONY: all clean
 all: $(BUILD)/kernel.elf
@@ -25,7 +25,7 @@ $(BUILD)/early.o: kernel/early.c include/boot_protocol.h include/memory_map.h | 
 $(BUILD)/memory_map.o: kernel/memory_map.c include/memory_map.h include/boot_protocol.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/kernel.elf: $(OBJECTS) linker.ld
+$(BUILD)/frame_allocator.o: kernel/frame_allocator.c include/frame_allocator.h include/memory_map.h include/boot_protocol.h | $(BUILD)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\n$(BUILD)/kernel.elf: $(OBJECTS) linker.ld
 	$(LD) $(LDFLAGS) -o $@ $(OBJECTS)
 
 clean:
