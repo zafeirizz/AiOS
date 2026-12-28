@@ -60,6 +60,19 @@ int main(void) {
                          AIOS_X86_64_PAGE_WRITABLE));
     }
 
+    /* Large-page mappings use a PDE with PS set and reject overlap. */
+    assert(aios_x86_64_map_large_page(&ops, 0x1000, 0x200000,
+        0x200000, AIOS_X86_64_PAGE_WRITABLE) == AIOS_PAGING_OK);
+    assert((pages[2][1] & (AIOS_X86_64_PAGE_ADDRESS_MASK |
+        AIOS_X86_64_PAGE_PRESENT | AIOS_X86_64_PAGE_WRITABLE |
+        UINT64_C(0x080))) ==
+        (0x200000 | AIOS_X86_64_PAGE_PRESENT |
+         AIOS_X86_64_PAGE_WRITABLE | UINT64_C(0x080)));
+    assert(aios_x86_64_map_page(&ops, 0x1000, 0x200000,
+        0x200000, flags) == AIOS_PAGING_BAD_TABLE);
+    assert(aios_x86_64_map_large_page(&ops, 0x1000, 0x201000,
+        0x200000, flags) == AIOS_PAGING_UNALIGNED_ADDRESS);
+
     /* A user mapping must mark every intermediate level user-accessible. */
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x500000,
         0xD000, AIOS_X86_64_PAGE_USER) == AIOS_PAGING_OK);
