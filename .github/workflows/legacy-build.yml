@@ -73,6 +73,12 @@ jobs:
       - name: Build PE32+ UEFI loader
         run: make -C arch/x86_64/boot/uefi clean all
 
+      - name: Record UEFI loader symbols for boot diagnostics
+        run: |
+          nm -n arch/x86_64/boot/uefi/build/loader.so | tail -40
+          addr2line -f -e arch/x86_64/boot/uefi/build/loader.so 0x687d || true
+          objdump -d --start-address=0x6800 --stop-address=0x68b0 arch/x86_64/boot/uefi/build/loader.so
+
       - name: Inspect kernel ELF program headers
         run: readelf -l arch/x86_64/build/kernel.elf
 
