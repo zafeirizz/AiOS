@@ -42,7 +42,8 @@ $(BUILD)/loader.so: $(EFI_OBJECTS)
 
 $(BUILD)/BOOTX64.EFI: $(BUILD)/loader.so
 	readelf -h $<
-	$(OBJCOPY) -I elf64-x86-64 -j .text -j .sdata -j .data -j .dynamic -j .dynsym \
+	$(OBJCOPY) -I elf64-x86-64 -j .text -j .rodata -j '.rodata.*' \
+		-j .sdata -j .sbss -j .data -j .bss -j .dynamic -j .dynsym \
 		-j .rel -j .rela -j .reloc -O efi-app-x86_64 $< $@
 
 clean:
