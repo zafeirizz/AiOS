@@ -21,7 +21,27 @@ static EFI_GUID acpi20_guid =
 
 extern void aios_uefi_jump_kernel(uint64_t entry, aios_boot_info_t *info);
 
-static EFI_SYSTEM_TABLE *g_system_table;
+static void memory_copy(void *destination, const void *source, size_t length) {
+    uint8_t *out = (uint8_t *)destination;
+    const uint8_t *in = (const uint8_t *)source;
+    size_t i;
+    for (i = 0; i < length; ++i) out[i] = in[i];
+}
+
+static void memory_zero(void *destination, size_t length) {
+    uint8_t *out = (uint8_t *)destination;
+    size_t i;
+    for (i = 0; i < length; ++i) out[i] = 0;
+}
+
+static int guid_equal(const EFI_GUID *a, const EFI_GUID *b) {
+    const uint8_t *left = (const uint8_t *)a;
+    const uint8_t *right = (const uint8_t *)b;
+    size_t i;
+    for (i = 0; i < sizeof(EFI_GUID); ++i)
+        if (left[i] != right[i]) return 0;
+    return 1;
+}
 
 static void debug_write(const char *message) {
     const uint16_t port = 0x402u;
@@ -40,19 +60,11 @@ static void debug_status(EFI_STATUS status) {
     }
 }
 
-static void console_write(CHAR16 *message) {
-    if (g_system_table != NULL && g_system_table->ConOut != NULL)
-        uefi_call_wrapper(g_system_table->ConOut->OutputString, 2,
-                          g_system_table->ConOut, message);
-}
-
 static EFI_STATUS fail(EFI_STATUS status, CHAR16 *message) {
+    (void)message;
     debug_write("UEFI: failure status=0x");
     debug_status(status);
     debug_write("\n");
-    console_write(L"AiOS UEFI loader: ");
-    console_write(message);
-    console_write(L"\r\n");
     return status;
 }
 
@@ -124,10 +136,10 @@ static EFI_STATUS place_kernel(const void *file, const aios_elf64_image_t *elf,
         status = uefi_call_wrapper(BS->AllocatePages, 4, AllocateAddress,
                                    EfiLoaderData, (UINTN)pages, &address);
         if (EFI_ERROR(status)) return status;
-        CopyMem((void *)(UINTN)s->physical_address,
+        memory_copy((void *)(UINTN)s->physical_address,
                 (void *)(bytes + (UINTN)s->file_offset), (UINTN)s->file_size);
         if (s->memory_size > s->file_size)
-            SetMem((void *)(UINTN)(s->physical_address + s->file_size),
+            memory_zero((void *)(UINTN)(s->physical_address + s->file_size),
                    (UINTN)(s->memory_size - s->file_size), 0);
         if (s->physical_address < *lowest) *lowest = s->physical_address;
         if (s->physical_address + s->memory_size > *highest)
@@ -140,7 +152,7 @@ static uint64_t find_rsdp(EFI_SYSTEM_TABLE *st) {
     UINTN i;
     for (i = 0; i < st->NumberOfTableEntries; ++i) {
         EFI_CONFIGURATION_TABLE *t = &st->ConfigurationTable[i];
-        if (CompareGuid(&t->VendorGuid, &acpi20_guid))
+        if (guid_equal(&t->VendorGuid, &acpi20_guid))
             return (uint64_t)(UINTN)t->VendorTable;
     }
     return 0;
@@ -158,29 +170,29 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
     uint64_t kernel_low, kernel_high;
     unsigned attempt;
 
-    InitializeLib(image, system_table);
-    g_system_table = system_table;
+    /* Initialize GNU-EFI globals directly; avoid helper routines whose
+     * compiler target may exceed the x86-64 baseline CPU feature set. */
+    ST = system_table;
+    BS = system_table->BootServices;
+    RT = system_table->RuntimeServices;
+    LibImageHandle = image;
     debug_write("UEFI: entry\n");
-    console_write(L"AiOS UEFI loader: starting\r\n");
 
     debug_write("UEFI: loading kernel\n");
     status = load_kernel(image, &kernel_file, &kernel_size);
     if (EFI_ERROR(status)) return fail(status, L"opening kernel.elf");
     debug_write("UEFI: kernel file loaded\n");
-    console_write(L"AiOS UEFI loader: kernel file loaded\r\n");
 
     debug_write("UEFI: validating ELF64\n");
     status = aios_elf64_parse(kernel_file, kernel_size, &elf) == AIOS_ELF64_OK
              ? EFI_SUCCESS : EFI_LOAD_ERROR;
     if (EFI_ERROR(status)) return fail(status, L"validating ELF64 kernel");
     debug_write("UEFI: ELF64 validated\n");
-    console_write(L"AiOS UEFI loader: ELF64 image validated\r\n");
 
     debug_write("UEFI: placing kernel\n");
     status = place_kernel(kernel_file, &elf, &kernel_low, &kernel_high);
     if (EFI_ERROR(status)) return fail(status, L"placing kernel segments");
     debug_write("UEFI: kernel segments placed\n");
-    console_write(L"AiOS UEFI loader: kernel segments placed\r\n");
 
     status = uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData,
                                sizeof(*boot), (void **)&boot);
@@ -193,7 +205,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
                                AIOS_RAW_MAP_BYTES, &raw_map);
     if (EFI_ERROR(status)) return fail(status, L"allocating firmware map buffer");
 
-    SetMem(boot, sizeof(*boot), 0);
+    memory_zero(boot, sizeof(*boot), 0);
     boot->magic = AIOS_BOOT_INFO_MAGIC;
     boot->version = AIOS_BOOT_INFO_VERSION;
     boot->structure_size = sizeof(*boot);
