@@ -25,7 +25,7 @@ void* memset(void* dst, int val, size_t n) {
 }
 
 void* memcpy(void* dst, const void* src, size_t n) {
-    unsigned char* d = (unsigned char*)dst;
+    unsigned char*       d = (unsigned char*)dst;
     const unsigned char* s = (const unsigned char*)src;
     while (n--) *d++ = *s++;
     return dst;
@@ -56,16 +56,18 @@ char* strncpy(char* dst, const char* src, size_t n) {
 
 char* strcat(char* dst, const char* src) {
     char* d = dst;
-    while (*d) d++;
-    while ((*d++ = *src++));
+    while (*d) d++;  /* Find end of dst */
+    while ((*d++ = *src++));  /* Copy src to end of dst */
     return dst;
 }
 
+/* Additional string functions for HTTP/HTML support */
 char* strchr(const char* s, int c) {
-    do {
+    while (*s) {
         if (*s == (char)c) return (char*)s;
-    } while (*s++);
-    return NULL;
+        s++;
+    }
+    return (c == '\0') ? (char*)s : NULL;
 }
 
 char* strstr(const char* haystack, const char* needle) {
@@ -73,16 +75,56 @@ char* strstr(const char* haystack, const char* needle) {
     for (; *haystack; haystack++) {
         const char* h = haystack;
         const char* n = needle;
-        while (*h && *n && *h == *n) { h++; n++; }
+        while (*h && *n && *h == *n) {
+            h++;
+            n++;
+        }
         if (!*n) return (char*)haystack;
     }
     return NULL;
 }
 
 int snprintf(char* buf, size_t size, const char* fmt, ...) {
-    (void)buf;
-    (void)size;
-    (void)fmt;
-    /* TODO: replace the legacy implementation with a va_list-based formatter. */
-    return -1;
+    /* Simple implementation that only handles %s, %d, and %% */
+    if (size == 0) return 0;
+
+    char* p = buf;
+    char* end = buf + size - 1;
+    const char* f = fmt;
+
+    /* Legacy stack argument walk; replace with va_list before relying on ABI portability. */
+    void* args = (void*)&fmt + sizeof(fmt);
+
+    while (*f && p < end) {
+        if (*f == '%') {
+            f++;
+            if (*f == 's') {
+                const char* s = *(const char**)args;
+                args += sizeof(const char*);
+                while (*s && p < end) *p++ = *s++;
+            } else if (*f == 'd') {
+                int d = *(int*)args;
+                args += sizeof(int);
+                if (d < 0) {
+                    *p++ = '-';
+                    d = -d;
+                }
+                char tmp[16];
+                char* t = tmp + sizeof(tmp) - 1;
+                *t = '\0';
+                do {
+                    *--t = '0' + (d % 10);
+                    d /= 10;
+                } while (d && t > tmp);
+                while (*t && p < end) *p++ = *t++;
+            } else if (*f == '%') {
+                *p++ = '%';
+            }
+            f++;
+        } else {
+            *p++ = *f++;
+        }
+    }
+    *p = '\0';
+    return (int)(p - buf);
 }
