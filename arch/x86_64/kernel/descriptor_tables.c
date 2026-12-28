@@ -43,6 +43,10 @@ typedef struct __attribute__((packed)) {
     uint32_t reserved;
 } aios_idt_gate_t;
 
+_Static_assert(sizeof(aios_tss64_t) == 104, "x86-64 TSS layout");
+_Static_assert(sizeof(aios_table_pointer_t) == 10, "x86-64 table pointer layout");
+_Static_assert(sizeof(aios_idt_gate_t) == 16, "x86-64 IDT gate layout");
+
 extern void aios_gdt_load(const aios_table_pointer_t *pointer);
 extern void aios_isr_unexpected(void);
 extern char aios_boot_stack_top[];
