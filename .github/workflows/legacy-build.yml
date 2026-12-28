@@ -94,8 +94,9 @@ jobs:
       - name: Record UEFI loader symbols for boot diagnostics
         run: |
           nm -n arch/x86_64/boot/uefi/build/loader.so | tail -40
-          addr2line -f -e arch/x86_64/boot/uefi/build/loader.so 0x687d || true
-          objdump -d --start-address=0x6800 --stop-address=0x68b0 arch/x86_64/boot/uefi/build/loader.so
+          nm -n arch/x86_64/boot/uefi/build/loader.so | grep -B5 -A12 -E '00000000000030[0-9a-f]{2} '
+          addr2line -f -e arch/x86_64/boot/uefi/build/loader.so 0x3070 || true
+          objdump -d --start-address=0x3000 --stop-address=0x3120 arch/x86_64/boot/uefi/build/loader.so
 
       - name: Inspect kernel ELF program headers
         run: readelf -l arch/x86_64/build/kernel.elf
