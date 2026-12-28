@@ -70,6 +70,11 @@ if ! grep -q "AiOS x86-64 kernel entered." "$SERIAL"; then
     cat "$SERIAL" 2>/dev/null || true
     exit 1
 fi
+if ! grep -q "GDT, TSS and IDT installed." "$SERIAL"; then
+    echo "Kernel did not install its descriptor tables. Serial output:"
+    cat "$SERIAL"
+    exit 1
+fi
 if ! grep -q "Early memory-map analysis complete." "$SERIAL"; then
     echo "Kernel did not complete early memory-map validation. Serial output:"
     cat "$SERIAL"
