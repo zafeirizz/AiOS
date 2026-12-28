@@ -140,7 +140,7 @@ static EFI_STATUS place_kernel(const void *file, const aios_elf64_image_t *elf,
                 (void *)(bytes + (UINTN)s->file_offset), (UINTN)s->file_size);
         if (s->memory_size > s->file_size)
             memory_zero((void *)(UINTN)(s->physical_address + s->file_size),
-                   (UINTN)(s->memory_size - s->file_size), 0);
+                   (size_t)(s->memory_size - s->file_size));
         if (s->physical_address < *lowest) *lowest = s->physical_address;
         if (s->physical_address + s->memory_size > *highest)
             *highest = s->physical_address + s->memory_size;
@@ -175,7 +175,6 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
     ST = system_table;
     BS = system_table->BootServices;
     RT = system_table->RuntimeServices;
-    LibImageHandle = image;
     debug_write("UEFI: entry\n");
 
     debug_write("UEFI: loading kernel\n");
