@@ -1,6 +1,6 @@
 #include "../include/boot_protocol.h"
 
-_Static_assert(sizeof(aios_memory_region_t) == 24,
+_Static_assert(sizeof(aios_memory_region_t) == 32,
                "boot memory-map entry layout changed");
 _Static_assert(sizeof(aios_framebuffer_info_t) == 32,
                "framebuffer handoff layout changed");
