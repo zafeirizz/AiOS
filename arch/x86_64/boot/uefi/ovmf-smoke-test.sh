@@ -75,6 +75,11 @@ if ! grep -q "GDT, TSS and IDT installed." "$SERIAL"; then
     cat "$SERIAL"
     exit 1
 fi
+if ! grep -q "Supervisor write protection: enabled." "$SERIAL"; then
+    echo "Kernel did not enable supervisor write protection. Serial output:"
+    cat "$SERIAL"
+    exit 1
+fi
 if ! grep -q "Early memory-map analysis complete." "$SERIAL"; then
     echo "Kernel did not complete early memory-map validation. Serial output:"
     cat "$SERIAL"
