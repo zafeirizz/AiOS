@@ -52,8 +52,8 @@ timeout 20s qemu-system-x86_64 \
     -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
     -drive if=pflash,format=raw,file="$WORK/OVMF_VARS.fd" \
     -drive format=raw,file="$ESP" \
-    -serial "file:$SERIAL" \\
-    -debugcon "file:$DEBUG" -global isa-debugcon.iobase=0x402 \\
+    -serial "file:$SERIAL" \
+    -debugcon "file:$DEBUG" -global isa-debugcon.iobase=0x402 \
     -monitor none -display none -no-reboot
 qemu_status=$?
 set -e
