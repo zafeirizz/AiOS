@@ -28,6 +28,8 @@ COM1 and validates the v1 handoff structure before halting.
 ## Current implementation
 
 - Dedicated x86-64 assembly entry and stack.
+- Bounds-checked ELF64 `ET_EXEC` parser for x86-64 kernel load segments,
+  including alignment, file bounds, physical overlap and executable entry checks.
 - Independent ELF64 linker script and build target.
 - Freestanding COM1 serial output.
 - Validation of boot-info magic, version, size and memory-map metadata.
