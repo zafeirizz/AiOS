@@ -27,7 +27,7 @@ static void debug_write(const char *message) {
     const uint16_t port = 0x402u;
     while (*message != '\0') {
         uint8_t value = (uint8_t)*message++;
-        __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+        __asm__ volatile ("outb %0, %1" : : "a"(value), "d"(port));
     }
 }
 
@@ -36,7 +36,7 @@ static void debug_status(EFI_STATUS status) {
     int shift;
     for (shift = 60; shift >= 0; shift -= 4) {
         uint8_t value = (uint8_t)digits[(status >> shift) & 0xFu];
-        __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(0x402u));
+        __asm__ volatile ("outb %0, %1" : : "a"(value), "d"((uint16_t)0x402u));
     }
 }
 
