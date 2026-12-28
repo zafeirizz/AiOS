@@ -32,7 +32,12 @@ COM1 and validates the v1 handoff structure before halting.
 - Freestanding COM1 serial output.
 - Validation of boot-info magic, version, size and memory-map metadata.
 - Checked memory-map traversal with overflow detection and usable-RAM accounting.
-- Hosted unit tests for malformed layouts, region overflow and total-size overflow.
+- Byte-wise descriptor reads, so firmware descriptor stride and unaligned
+  map storage do not cause undefined unaligned structure accesses.
+- Rejects overlapping physical memory descriptors to prevent ambiguous
+  usable-memory accounting.
+- Hosted unit tests for extended descriptor stride, unaligned map storage,
+  malformed layouts, range overflow, total overflow and overlap.
 
 No legacy `-m32` objects are linked into this image. The next milestone is
 the PE32+ UEFI loader and an OVMF/QEMU boot test.
