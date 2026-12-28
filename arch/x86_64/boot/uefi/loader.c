@@ -37,8 +37,8 @@ static void serial_text(const char *s) {
         if (timeout != 0u) serial_out(COM1, (uint8_t)*s);
         ++s;
     }
-    serial_out(COM1, '\\r');
-    serial_out(COM1, '\\n');
+    serial_out(COM1, 13);
+    serial_out(COM1, 10);
 }
 
 static EFI_GUID loaded_image_guid =
