@@ -44,7 +44,7 @@ int main(void) {
         UINT64_C(0x0000800000000000), 0xB000, flags) ==
         AIOS_PAGING_NON_CANONICAL_ADDRESS);
     assert(aios_x86_64_map_page(&ops, 0x1000,
-        UINT64_C(0x00007FFFFFFFF000), 0xB000, flags) ==
+        UINT64_C(0x00007FFFFFFFF001), 0xB000, flags) ==
         AIOS_PAGING_NON_CANONICAL_ADDRESS);
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x400001,
         0xB000, flags) == AIOS_PAGING_UNALIGNED_ADDRESS);
