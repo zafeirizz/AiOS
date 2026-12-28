@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -euxo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 UEFI_DIR="$ROOT/arch/x86_64/boot/uefi"
@@ -11,14 +11,29 @@ SERIAL="$WORK/serial.log"
 OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE.fd}"
 OVMF_VARS_TEMPLATE="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS.fd}"
 
-command -v qemu-system-x86_64 >/dev/null
-command -v mformat >/dev/null
-command -v mmd >/dev/null
-command -v mcopy >/dev/null
-test -s "$KERNEL"
-test -s "$EFI_APP"
-test -s "$OVMF_CODE"
-test -s "$OVMF_VARS_TEMPLATE"
+for tool in qemu-system-x86_64 mformat mmd mcopy; do
+    if ! command -v "$tool" >/dev/null; then
+        echo "Missing required command: $tool"
+        exit 1
+    fi
+done
+if [[ ! -s "$OVMF_CODE" ]]; then
+    for candidate in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/ovmf/OVMF_CODE.fd; do
+        if [[ -s "$candidate" ]]; then OVMF_CODE="$candidate"; break; fi
+    done
+fi
+if [[ ! -s "$OVMF_VARS_TEMPLATE" ]]; then
+    for candidate in /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/ovmf/OVMF_VARS.fd; do
+        if [[ -s "$candidate" ]]; then OVMF_VARS_TEMPLATE="$candidate"; break; fi
+    done
+fi
+for file in "$KERNEL" "$EFI_APP" "$OVMF_CODE" "$OVMF_VARS_TEMPLATE"; do
+    if [[ ! -s "$file" ]]; then
+        echo "Missing required boot-test file: $file"
+        find /usr/share -maxdepth 3 -iname 'OVMF*.fd' -print 2>/dev/null || true
+        exit 1
+    fi
+done
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
