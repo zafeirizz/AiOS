@@ -4,6 +4,7 @@
 #include "../include/memory_map.h"
 #include "../include/frame_allocator.h"
 #include "../include/descriptor_tables.h"
+#include "../include/cpu_features.h"
 
 #define COM1 0x3F8u
 
@@ -93,6 +94,19 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
 
     aios_descriptor_tables_init();
     serial_write("GDT, TSS and IDT installed.\n");
+
+    {
+        aios_cpu_features_t cpu;
+        if (!aios_cpu_initialize(&cpu)) {
+            serial_write("BOOT ERROR: CPU does not report long-mode support.\n");
+            for (;;) __asm__ volatile ("cli; hlt");
+        }
+        serial_write("CPU physical address bits: ");
+        serial_write_hex(cpu.physical_address_bits);
+        serial_write(". NX: ");
+        serial_write(cpu.nx_enabled ? "enabled" : "unavailable");
+        serial_write(". Supervisor write protection: enabled.\n");
+    }
 
     if (!boot_info_valid(boot_info)) {
         serial_write("BOOT ERROR: invalid or unsupported boot-info structure.\n");
