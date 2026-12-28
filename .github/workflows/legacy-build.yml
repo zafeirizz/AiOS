@@ -56,12 +56,13 @@ jobs:
 
       - name: Test x86-64 physical frame allocator
         run: |
-          gcc -std=c11 -Wall -Wextra -Werror \\
-            arch/x86_64/kernel/memory_map.c \\
-            arch/x86_64/kernel/frame_allocator.c \\
-            arch/x86_64/tests/frame_allocator_test.c \\
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/kernel/memory_map.c \
+            arch/x86_64/kernel/frame_allocator.c \
+            arch/x86_64/tests/frame_allocator_test.c \
             -o /tmp/aios-frame-allocator-test
           /tmp/aios-frame-allocator-test
+
 
       - name: Test UEFI memory map conversion
         run: |
