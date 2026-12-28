@@ -33,7 +33,7 @@ typedef struct {
     uint64_t base;
     uint64_t length;
     uint32_t type;
-    uint32_t attributes;
+    uint64_t attributes;
 } aios_memory_region_t;
 
 typedef struct {
