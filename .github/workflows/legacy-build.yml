@@ -26,7 +26,12 @@ jobs:
             make nasm gcc-i686-linux-gnu binutils-i686-linux-gnu \
             grub-pc-bin xorriso
 
-      - name: Build ISO
+      - name: Validate x86-64 boot protocol layout
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only \
+            arch/x86_64/tests/boot_protocol_layout.c
+
+      - name: Build legacy ISO
         run: |
           make clean
           make
