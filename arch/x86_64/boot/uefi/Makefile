@@ -39,8 +39,9 @@ $(BUILD)/loader.so: $(EFI_OBJECTS)
 		-L$(EFI_LIBDIR) -o $@ $(EFI_CRT) $(EFI_OBJECTS) -lefi -lgnuefi
 
 $(BUILD)/BOOTX64.EFI: $(BUILD)/loader.so
-	$(OBJCOPY) -j .text -j .sdata -j .data -j .dynamic -j .dynsym \
-		-j .rel -j .rela -j .reloc --target=efi-app-x86_64 $< $@
+	readelf -h $<
+	$(OBJCOPY) -I elf64-x86-64 -j .text -j .sdata -j .data -j .dynamic -j .dynsym \
+		-j .rel -j .rela -j .reloc -O efi-app-x86_64 $< $@
 
 clean:
 	rm -rf $(BUILD)
