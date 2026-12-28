@@ -73,6 +73,11 @@ static int boot_info_valid(const aios_boot_info_t *info) {
     if (UINT64_MAX -
         info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS] <
         info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE]) return 0;
+    if (info->kernel_physical_base == 0u || info->kernel_image_size == 0u ||
+        UINT64_MAX - info->kernel_physical_base < info->kernel_image_size)
+        return 0;
+    if (info->memory_map_entries >
+        UINT64_MAX / info->memory_map_entry_size) return 0;
     return 1;
 }
 
@@ -116,14 +121,24 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
     {
         aios_frame_allocator_t allocator;
         uint64_t first_frame = 0;
+        const uint64_t bitmap_address = boot_info->reserved[
+            AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS];
+        const uint64_t bitmap_size = boot_info->reserved[
+            AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE];
+        aios_physical_range_t reserved_ranges[] = {
+            {0, UINT64_C(0x100000)}, /* legacy low-memory structures */
+            {boot_info->kernel_physical_base, boot_info->kernel_image_size},
+            {(uint64_t)(uintptr_t)boot_info, sizeof(*boot_info)},
+            {boot_info->memory_map_address,
+             boot_info->memory_map_entries * boot_info->memory_map_entry_size},
+            {bitmap_address, bitmap_size}
+        };
         aios_frame_allocator_status_t status =
             aios_frame_allocator_init(
-                &allocator,
-                (uint8_t *)(uintptr_t)boot_info->reserved[
-                    AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS],
-                (size_t)boot_info->reserved[
-                    AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE],
-                boot_info, NULL, 0);
+                &allocator, (uint8_t *)(uintptr_t)bitmap,
+                (size_t)bitmap_size, boot_info,
+                reserved_ranges,
+                sizeof(reserved_ranges) / sizeof(reserved_ranges[0]));
         if (status != AIOS_FRAME_ALLOCATOR_OK) {
             serial_write("BOOT ERROR: physical frame allocator status ");
             serial_write_hex((uint64_t)status);
@@ -137,6 +152,13 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
         status = aios_frame_allocator_alloc(&allocator, &first_frame);
         if (status != AIOS_FRAME_ALLOCATOR_OK) {
             serial_write("BOOT ERROR: unable to allocate initial physical page.\n");
+            for (;;) __asm__ volatile ("cli; hlt");
+        }
+        if (first_frame < UINT64_C(0x100000) ||
+            (first_frame >= boot_info->kernel_physical_base &&
+             first_frame < boot_info->kernel_physical_base +
+                           boot_info->kernel_image_size)) {
+            serial_write("BOOT ERROR: allocator returned a reserved physical page.\n");
             for (;;) __asm__ volatile ("cli; hlt");
         }
         serial_write("First allocated physical page: ");
