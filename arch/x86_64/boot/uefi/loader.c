@@ -9,6 +9,7 @@
 #define AIOS_RAW_MAP_BYTES (256u * 1024u)
 #define AIOS_MAP_CAPACITY 8192u
 #define AIOS_PAGE_SIZE UINT64_C(4096)
+#define AIOS_MAX_FRAME_BITMAP_BYTES (64u * 1024u * 1024u)
 
 static EFI_GUID loaded_image_guid =
     {0x5b1b31a1,0x9562,0x11d2,{0x8e,0x3f,0x00,0xa0,0xc9,0x69,0x72,0x3b}};
@@ -158,10 +159,57 @@ static uint64_t find_rsdp(EFI_SYSTEM_TABLE *st) {
     return 0;
 }
 
+/* Allocate the frame bitmap before the final GetMemoryMap/ExitBootServices
+ * sequence. The final map is fetched again because AllocatePool changes it. */
+static EFI_STATUS allocate_frame_bitmap(
+    void *raw_map, aios_memory_region_t *regions,
+    void **bitmap, UINTN *bitmap_size) {
+    EFI_STATUS status;
+    UINTN map_size = AIOS_RAW_MAP_BYTES;
+    UINTN map_key = 0, descriptor_size = 0;
+    UINT32 descriptor_version = 0;
+    size_t region_count = 0, i;
+    uint64_t max_usable_end = 0, frame_count, bytes;
+
+    status = uefi_call_wrapper(BS->GetMemoryMap, 5, &map_size, raw_map,
+                               &map_key, &descriptor_size,
+                               &descriptor_version);
+    if (EFI_ERROR(status)) return status;
+
+    if (aios_uefi_memory_map_convert(raw_map, map_size, descriptor_size,
+            regions, AIOS_MAP_CAPACITY, &region_count) != AIOS_UEFI_MAP_OK)
+        return EFI_LOAD_ERROR;
+
+    for (i = 0; i < region_count; ++i) {
+        uint64_t end;
+        if (regions[i].type != AIOS_MEMORY_USABLE) continue;
+        if (UINT64_MAX - regions[i].base < regions[i].length)
+            return EFI_LOAD_ERROR;
+        end = regions[i].base + regions[i].length;
+        if (end > max_usable_end) max_usable_end = end;
+    }
+
+    if (max_usable_end == 0 ||
+        max_usable_end > UINT64_MAX - (AIOS_PAGE_SIZE - 1))
+        return EFI_OUT_OF_RESOURCES;
+    frame_count = (max_usable_end + AIOS_PAGE_SIZE - 1) / AIOS_PAGE_SIZE;
+    if (frame_count > UINT64_MAX - 7) return EFI_OUT_OF_RESOURCES;
+    bytes = (frame_count + 7) / 8;
+    if (bytes == 0 || bytes > AIOS_MAX_FRAME_BITMAP_BYTES ||
+        bytes > (uint64_t)(UINTN)-1)
+        return EFI_OUT_OF_RESOURCES;
+
+    *bitmap_size = (UINTN)bytes;
+    status = uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData,
+                               *bitmap_size, bitmap);
+    return status;
+}
+
 EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
     EFI_STATUS status;
-    void *kernel_file = NULL, *raw_map = NULL;
+    void *kernel_file = NULL, *raw_map = NULL, *frame_bitmap = NULL;
     UINTN kernel_size = 0, map_size = AIOS_RAW_MAP_BYTES;
+    UINTN frame_bitmap_size = 0;
     UINTN map_key = 0, descriptor_size = 0;
     UINT32 descriptor_version = 0;
     aios_elf64_image_t elf;
@@ -204,6 +252,11 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
                                AIOS_RAW_MAP_BYTES, &raw_map);
     if (EFI_ERROR(status)) return fail(status, L"allocating firmware map buffer");
 
+    status = allocate_frame_bitmap(raw_map, regions, &frame_bitmap,
+                                   &frame_bitmap_size);
+    if (EFI_ERROR(status)) return fail(status, L"allocating physical frame bitmap");
+    debug_write("UEFI: frame bitmap allocated\n");
+
     memory_zero(boot, sizeof(*boot));
     boot->magic = AIOS_BOOT_INFO_MAGIC;
     boot->version = AIOS_BOOT_INFO_VERSION;
@@ -212,6 +265,10 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
     boot->kernel_virtual_base = kernel_low;
     boot->kernel_image_size = kernel_high - kernel_low;
     boot->rsdp_address = find_rsdp(system_table);
+    boot->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS] =
+        (uint64_t)(UINTN)frame_bitmap;
+    boot->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE] =
+        (uint64_t)frame_bitmap_size;
 
     for (attempt = 0; attempt < 4; ++attempt) {
         size_t region_count = 0;
