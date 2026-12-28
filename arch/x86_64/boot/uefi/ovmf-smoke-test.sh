@@ -5,11 +5,11 @@ ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 UEFI_DIR="$ROOT/arch/x86_64/boot/uefi"
 KERNEL="$ROOT/arch/x86_64/build/kernel.elf"
 EFI_APP="$UEFI_DIR/build/BOOTX64.EFI"
-WORK="\${TMPDIR:-/tmp}/aios-uefi-smoke"
+WORK="${TMPDIR:-/tmp}/aios-uefi-smoke"
 ESP="$WORK/esp.img"
 SERIAL="$WORK/serial.log"
-OVMF_CODE="\${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE.fd}"
-OVMF_VARS_TEMPLATE="\${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS.fd}"
+OVMF_CODE="${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE.fd}"
+OVMF_VARS_TEMPLATE="${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS.fd}"
 
 command -v qemu-system-x86_64 >/dev/null
 command -v mformat >/dev/null
