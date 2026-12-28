@@ -105,3 +105,44 @@ aios_paging_status_t aios_x86_64_map_page(
     }
     return AIOS_PAGING_OK;
 }
+
+aios_paging_status_t aios_x86_64_map_large_page(
+    const aios_paging_operations_t *ops, uint64_t root_physical,
+    uint64_t virtual_address, uint64_t physical_address, uint64_t flags) {
+    const uint64_t large_page_size = UINT64_C(0x200000);
+    const uint64_t large_address_mask = UINT64_C(0x000FFFFFFFE00000);
+    volatile uint64_t *pml4, *pdpt, *pd;
+    aios_paging_status_t status;
+    int user_mapping = (flags & ENTRY_USER) != 0;
+
+    if (ops == NULL || ops->allocate_page == NULL ||
+        ops->resolve_page == NULL)
+        return AIOS_PAGING_BAD_ARGUMENT;
+    if (!aios_x86_64_is_canonical(virtual_address))
+        return AIOS_PAGING_NON_CANONICAL_ADDRESS;
+    if ((root_physical & (PAGE_SIZE - 1)) != 0 ||
+        (virtual_address & (large_page_size - 1)) != 0 ||
+        (physical_address & (large_page_size - 1)) != 0 ||
+        (physical_address & ~large_address_mask) != 0)
+        return AIOS_PAGING_UNALIGNED_ADDRESS;
+    if ((flags & ~ENTRY_ALLOWED_FLAGS) != 0)
+        return AIOS_PAGING_INVALID_FLAGS;
+
+    pml4 = resolve_table(ops, root_physical);
+    if (pml4 == NULL) return AIOS_PAGING_BAD_TABLE;
+
+    status = next_table(ops, pml4, index_for(virtual_address, 39),
+                        user_mapping, &pdpt);
+    if (status != AIOS_PAGING_OK) return status;
+    status = next_table(ops, pdpt, index_for(virtual_address, 30),
+                        user_mapping, &pd);
+    if (status != AIOS_PAGING_OK) return status;
+
+    {
+        uint16_t index = index_for(virtual_address, 21);
+        if ((pd[index] & ENTRY_PRESENT) != 0)
+            return AIOS_PAGING_ALREADY_MAPPED;
+        pd[index] = physical_address | ENTRY_PRESENT | ENTRY_LARGE | flags;
+    }
+    return AIOS_PAGING_OK;
+}
