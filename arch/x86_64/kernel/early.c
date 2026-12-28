@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "../include/boot_protocol.h"
+#include "../include/memory_map.h"
 
 #define COM1 0x3F8u
 
@@ -41,6 +42,20 @@ static void serial_write(const char *text) {
     }
 }
 
+static void serial_write_hex(uint64_t value) {
+    static const char digits[] = "0123456789ABCDEF";
+    int shift;
+    int started = 0;
+    serial_write("0x");
+    for (shift = 60; shift >= 0; shift -= 4) {
+        unsigned int digit = (unsigned int)((value >> shift) & 0xFu);
+        if (digit != 0u || started || shift == 0) {
+            serial_putc(digits[digit]);
+            started = 1;
+        }
+    }
+}
+
 static int boot_info_valid(const aios_boot_info_t *info) {
     if (info == NULL) return 0;
     if (info->magic != AIOS_BOOT_INFO_MAGIC) return 0;
@@ -67,8 +82,28 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
     }
 
     serial_write("Boot protocol: v1 OK.\n");
-    serial_write("Early kernel initialization complete.\n");
-    serial_write("HAL, physical memory manager and scheduler are next.\n");
+
+    {
+        aios_memory_map_summary_t memory_summary;
+        aios_memory_map_status_t status =
+            aios_memory_map_analyze(boot_info, &memory_summary);
+        if (status != AIOS_MEMORY_MAP_OK) {
+            serial_write("BOOT ERROR: invalid memory map, status ");
+            serial_write_hex((uint64_t)status);
+            serial_write(".\n");
+            for (;;) __asm__ volatile ("cli; hlt");
+        }
+        serial_write("Memory regions: ");
+        serial_write_hex(memory_summary.region_count);
+        serial_write(", usable regions: ");
+        serial_write_hex(memory_summary.usable_region_count);
+        serial_write(", usable bytes: ");
+        serial_write_hex(memory_summary.usable_bytes);
+        serial_write(".\n");
+    }
+
+    serial_write("Early memory-map analysis complete.\n");
+    serial_write("Physical page allocator, paging and scheduler are next.\n");
 
     for (;;) __asm__ volatile ("cli; hlt");
 }
