@@ -160,6 +160,8 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
     unsigned attempt;
 
     InitializeLib(image, system_table);
+    serial_init();
+    serial_text("AiOS UEFI loader: starting");
     Print(L"AiOS UEFI loader: starting\r\n");
 
     status = load_kernel(image, &kernel_file, &kernel_size);
