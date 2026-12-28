@@ -20,7 +20,6 @@ int main(void) {
     aios_frame_allocator_t allocator;
     uint64_t page = UINT64_MAX;
     uint64_t expected_free = 16 + 32 - 1 - 2;
-    size_t i;
 
     boot.magic = AIOS_BOOT_INFO_MAGIC;
     boot.version = AIOS_BOOT_INFO_VERSION;
