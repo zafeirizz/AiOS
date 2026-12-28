@@ -10,6 +10,37 @@
 #define AIOS_MAP_CAPACITY 8192u
 #define AIOS_PAGE_SIZE UINT64_C(4096)
 
+#define COM1 0x3F8u
+
+static inline void serial_out(uint16_t port, uint8_t value) {
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+}
+static inline uint8_t serial_in(uint16_t port) {
+    uint8_t value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+static void serial_init(void) {
+    serial_out(COM1 + 1, 0x00);
+    serial_out(COM1 + 3, 0x80);
+    serial_out(COM1 + 0, 0x01);
+    serial_out(COM1 + 1, 0x00);
+    serial_out(COM1 + 3, 0x03);
+    serial_out(COM1 + 2, 0xC7);
+    serial_out(COM1 + 4, 0x0B);
+}
+static void serial_text(const char *s) {
+    while (*s) {
+        unsigned int timeout = 1000000;
+        while ((serial_in(COM1 + 5) & 0x20u) == 0u && --timeout != 0u)
+            __asm__ volatile ("pause");
+        if (timeout != 0u) serial_out(COM1, (uint8_t)*s);
+        ++s;
+    }
+    serial_out(COM1, '\\r');
+    serial_out(COM1, '\\n');
+}
+
 static EFI_GUID loaded_image_guid =
     {0x5b1b31a1,0x9562,0x11d2,{0x8e,0x3f,0x00,0xa0,0xc9,0x69,0x72,0x3b}};
 static EFI_GUID simple_fs_guid =
@@ -133,13 +164,16 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
 
     status = load_kernel(image, &kernel_file, &kernel_size);
     if (EFI_ERROR(status)) return fail(status, L"opening kernel.elf");
+    serial_text("UEFI: kernel file loaded");
 
     status = aios_elf64_parse(kernel_file, kernel_size, &elf) == AIOS_ELF64_OK
              ? EFI_SUCCESS : EFI_LOAD_ERROR;
     if (EFI_ERROR(status)) return fail(status, L"validating ELF64 kernel");
+    serial_text("UEFI: ELF64 image validated");
 
     status = place_kernel(kernel_file, &elf, &kernel_low, &kernel_high);
     if (EFI_ERROR(status)) return fail(status, L"placing kernel segments");
+    serial_text("UEFI: kernel segments placed");
 
     status = uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData,
                                sizeof(*boot), (void **)&boot);
@@ -182,6 +216,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
     }
     if (EFI_ERROR(status)) return status;
 
+    serial_text("UEFI: ExitBootServices complete");
     aios_uefi_jump_kernel(elf.entry, boot);
     for (;;) __asm__ __volatile__("cli; hlt");
 }
