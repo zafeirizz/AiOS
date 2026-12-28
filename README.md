@@ -2,6 +2,8 @@
 
 **AiOS** is a from-scratch 32-bit operating system built for learning and experimentation. It includes a custom kernel, graphical user interface (GUI), networking stack, multiple filesystems, and basic applications.
 
+> **Architecture transition:** The existing 32-bit Multiboot2 system is being preserved as the legacy platform while a separate x86-64 UEFI-first hybrid-kernel platform is designed and developed. The new platform is not yet implemented; see the [architecture overview](docs/architecture/ARCHITECTURE.md) and [development roadmap](docs/architecture/ROADMAP.md). Native executable and filesystem requirements are documented in [AEX](docs/architecture/AEX.md) and [AiFS](docs/architecture/AIFS.md).
+
 [![Virtual-Box-awkdfiasf-27-03-2026-17-51-05.png](https://i.postimg.cc/HsYgnWSJ/Virtual-Box-awkdfiasf-27-03-2026-17-51-05.png)](https://postimg.cc/grT5Bpbd)
 
 ---
@@ -159,7 +161,7 @@ The AiOS shell provides a rich set of commands for filesystem, networking, and s
 | mkfs <lba> <n> | Format MyFS |
 | mount <lba> | Mount MyFS |
 | zmkfs [lba] | Format ZFSX |
-| zmount <lba> | Mount ZFSX |
+| zmount [lba] | Mount ZFSX |
 | zls | List ZFSX |
 | ztouch <file> | Create file in ZFSX |
 
@@ -237,6 +239,7 @@ http get example.com
 - Minimal TCP (SYN/FIN only)
 - GUI performance not optimized
 - Network stack 
+
 ## 🤝 Contributing
 
 Open issues or submit pull requests. Follow code style and ensure builds pass.

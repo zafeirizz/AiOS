@@ -1,0 +1,141 @@
+name: Legacy 32-bit build
+
+on:
+  push:
+    branches:
+      - main
+      - "aios/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-build:
+    name: Build Multiboot2 legacy image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            make nasm gcc-i686-linux-gnu binutils-i686-linux-gnu \
+            grub-pc-bin xorriso mtools gnu-efi qemu-system-x86 ovmf
+
+      - name: Build freestanding x86-64 kernel
+        run: make -C arch/x86_64 clean all
+
+      - name: Verify x86-64 kernel baseline instruction set
+        run: |
+          if objdump -d arch/x86_64/build/*.o | \
+            grep -E '\b(shrx|shlx|sarx|rorx|andn|bextr|blsi|blsmsk|blsr|pdep|pext|pinsrq|pinsrb|pinsrd|crc32|v[a-z0-9]+)\b'; then
+            echo "x86-64 kernel objects contain instructions beyond baseline x86-64"
+            exit 1
+          fi
+
+      - name: Verify x86-64 kernel format
+        run: readelf -h arch/x86_64/build/kernel.elf | grep -E 'Class:.*ELF64|Machine:.*Advanced Micro Devices X86-64'
+
+      - name: Validate actual kernel ELF against loader contract
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            -Iarch/x86_64/boot/uefi \
+            arch/x86_64/boot/uefi/elf64.c \
+            arch/x86_64/tests/elf64_file_check.c \
+            -o /tmp/aios-elf64-file-check
+          /tmp/aios-elf64-file-check arch/x86_64/build/kernel.elf
+
+      - name: Validate x86-64 boot protocol layout
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only \
+            arch/x86_64/tests/boot_protocol_layout.c
+
+      - name: Test x86-64 memory map analysis
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/kernel/memory_map.c \
+            arch/x86_64/tests/memory_map_test.c \
+            -o /tmp/aios-memory-map-test
+          /tmp/aios-memory-map-test
+
+      - name: Test x86-64 physical frame allocator
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/kernel/memory_map.c \
+            arch/x86_64/kernel/frame_allocator.c \
+            arch/x86_64/tests/frame_allocator_test.c \
+            -o /tmp/aios-frame-allocator-test
+          /tmp/aios-frame-allocator-test
+
+
+      - name: Test x86-64 page-table mapping
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/kernel/paging.c \
+            arch/x86_64/tests/paging_test.c \
+            -o /tmp/aios-paging-test
+          /tmp/aios-paging-test
+
+      - name: Test UEFI memory map conversion
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/boot/uefi/uefi_memory_map.c \
+            arch/x86_64/tests/uefi_memory_map_test.c \
+            -o /tmp/aios-uefi-memory-map-test
+          /tmp/aios-uefi-memory-map-test
+
+      - name: Test ELF64 kernel image parser
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/boot/uefi/elf64.c \
+            arch/x86_64/tests/elf64_test.c \
+            -o /tmp/aios-elf64-test
+          /tmp/aios-elf64-test
+
+      - name: Build PE32+ UEFI loader
+        run: make -C arch/x86_64/boot/uefi clean all
+
+      - name: Verify UEFI application retains read-only data
+        run: |
+          strings -a arch/x86_64/boot/uefi/build/BOOTX64.EFI | grep -q "UEFI: entry"
+          objdump -h arch/x86_64/boot/uefi/build/BOOTX64.EFI
+
+      - name: Verify UEFI loader baseline instruction set
+        run: |
+          if objdump -d arch/x86_64/boot/uefi/build/loader.o | \
+            grep -E '\b(shrx|shlx|sarx|rorx|andn|bextr|blsi|blsmsk|blsr|pdep|pext|pinsrq|pinsrb|pinsrd|crc32|v[a-z0-9]+)\b'; then
+            echo "UEFI loader object contains instructions beyond baseline x86-64"
+            exit 1
+          fi
+
+      - name: Record UEFI loader symbols for boot diagnostics
+        run: |
+          nm -n arch/x86_64/boot/uefi/build/loader.so | tail -40
+          nm -n arch/x86_64/boot/uefi/build/loader.so | grep -B5 -A12 -E '00000000000030[0-9a-f]{2} '
+          addr2line -f -e arch/x86_64/boot/uefi/build/loader.so 0x3070 || true
+          objdump -d --start-address=0x3000 --stop-address=0x3120 arch/x86_64/boot/uefi/build/loader.so
+
+      - name: Inspect kernel ELF program headers
+        run: readelf -l arch/x86_64/build/kernel.elf
+
+      - name: Boot x86-64 kernel through UEFI with OVMF
+        run: bash arch/x86_64/boot/uefi/ovmf-smoke-test.sh
+
+      - name: Build legacy ISO
+        run: |
+          make clean
+          make
+
+      - name: Verify image exists
+        run: test -s myos.iso
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: aios-legacy-i386-iso
+          path: myos.iso
+          if-no-files-found: error

@@ -1,5 +1,5 @@
-/* No system headers — freestanding environment only */
-#include "../../include/string.h"
+/* Freestanding string routines; use AiOS declarations from -Iinclude. */
+#include "string.h"
 
 int strcmp(const char* a, const char* b) {
     while (*a && *b && *a == *b) { a++; b++; }
@@ -72,7 +72,6 @@ char* strchr(const char* s, int c) {
 
 char* strstr(const char* haystack, const char* needle) {
     if (!*needle) return (char*)haystack;
-    
     for (; *haystack; haystack++) {
         const char* h = haystack;
         const char* n = needle;
@@ -88,23 +87,21 @@ char* strstr(const char* haystack, const char* needle) {
 int snprintf(char* buf, size_t size, const char* fmt, ...) {
     /* Simple implementation that only handles %s, %d, and %% */
     if (size == 0) return 0;
-    
+
     char* p = buf;
     char* end = buf + size - 1;
     const char* f = fmt;
-    
-    /* Simple va_args simulation - this is not standards compliant but works for our use */
+
+    /* Legacy stack argument walk; replace with va_list before relying on ABI portability. */
     void* args = (void*)&fmt + sizeof(fmt);
-    
+
     while (*f && p < end) {
         if (*f == '%') {
             f++;
             if (*f == 's') {
                 const char* s = *(const char**)args;
                 args += sizeof(const char*);
-                while (*s && p < end) {
-                    *p++ = *s++;
-                }
+                while (*s && p < end) *p++ = *s++;
             } else if (*f == 'd') {
                 int d = *(int*)args;
                 args += sizeof(int);
@@ -119,9 +116,7 @@ int snprintf(char* buf, size_t size, const char* fmt, ...) {
                     *--t = '0' + (d % 10);
                     d /= 10;
                 } while (d && t > tmp);
-                while (*t && p < end) {
-                    *p++ = *t++;
-                }
+                while (*t && p < end) *p++ = *t++;
             } else if (*f == '%') {
                 *p++ = '%';
             }
@@ -131,5 +126,5 @@ int snprintf(char* buf, size_t size, const char* fmt, ...) {
         }
     }
     *p = '\0';
-    return p - buf;
+    return (int)(p - buf);
 }

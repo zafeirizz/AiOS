@@ -12,6 +12,7 @@
 #include "../include/heap.h"
 #include "../include/shell.h"
 #include "../include/ata.h"
+#include "../include/rtl8139.h"
 #include "../include/e1000.h"
 #include "../include/ethernet.h"
 #include "../include/arp.h"
@@ -152,7 +153,7 @@ void kernel_main(uint32_t magic, uint32_t addr) {
     arp_init();
     ip_init(DEFAULT_IP, DEFAULT_GW, DEFAULT_NETMASK);
     tcp_init();
-    
+
     int nic_found = 0;
     if (rtl8139_init() == 0) {
         ethernet_init();
@@ -163,7 +164,7 @@ void kernel_main(uint32_t magic, uint32_t addr) {
         terminal_writeline("[OK] Network (e1000)");
         nic_found = 1;
     }
-    
+
     if (!nic_found) {
         terminal_writeline("[--] No NIC found");
     }
@@ -189,12 +190,12 @@ void kernel_main(uint32_t magic, uint32_t addr) {
     /* ── User mode test ──────────────────────────────── */
     /* COMMENTED OUT: This prevents the GUI from loading because process_start() never returns.
        Uncomment this block only if you want to test user mode isolation specifically. */
-    
+
     // terminal_writeline("[..] Setting up user mode test process...");
     // process_init();
     // extern void usertest_main(void);
     // process_t* proc = process_create(usertest_main);
-    // if (proc) process_start(proc); 
+    // if (proc) process_start(proc);
 
     /* Initialize mouse once before entering GUI loop to avoid resetting controller on re-entry */
     mouse_init();
