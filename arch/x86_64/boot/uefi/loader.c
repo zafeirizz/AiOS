@@ -205,7 +205,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system_table) {
                                AIOS_RAW_MAP_BYTES, &raw_map);
     if (EFI_ERROR(status)) return fail(status, L"allocating firmware map buffer");
 
-    memory_zero(boot, sizeof(*boot), 0);
+    memory_zero(boot, sizeof(*boot));
     boot->magic = AIOS_BOOT_INFO_MAGIC;
     boot->version = AIOS_BOOT_INFO_VERSION;
     boot->structure_size = sizeof(*boot);
