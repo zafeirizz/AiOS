@@ -29,6 +29,10 @@
 #define AIOS_FRAMEBUFFER_RGB        1u
 #define AIOS_FRAMEBUFFER_BGR        2u
 
+/* Boot-info reserved slots used by boot protocol v1. */
+#define AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS 0u
+#define AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE    1u
+
 typedef struct {
     uint64_t base;
     uint64_t length;
