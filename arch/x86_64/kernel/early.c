@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "../include/boot_protocol.h"
 #include "../include/memory_map.h"
+#include "../include/frame_allocator.h"
 
 #define COM1 0x3F8u
 
@@ -61,9 +62,17 @@ static int boot_info_valid(const aios_boot_info_t *info) {
     if (info->magic != AIOS_BOOT_INFO_MAGIC) return 0;
     if (info->version != AIOS_BOOT_INFO_VERSION) return 0;
     if (info->structure_size < sizeof(aios_boot_info_t)) return 0;
-    if (info->memory_map_entries != 0u &&
-        (info->memory_map_address == 0u ||
-         info->memory_map_entry_size < sizeof(aios_memory_region_t))) return 0;
+    if (info->memory_map_entries == 0u ||
+        info->memory_map_address == 0u ||
+        info->memory_map_entry_size < sizeof(aios_memory_region_t)) return 0;
+    if (info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS] == 0u ||
+        info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS] > UINTPTR_MAX ||
+        info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE] == 0u ||
+        info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE] > SIZE_MAX)
+        return 0;
+    if (UINT64_MAX -
+        info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS] <
+        info->reserved[AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE]) return 0;
     return 1;
 }
 
@@ -103,7 +112,39 @@ void aios_x86_64_kernel_main(const aios_boot_info_t *boot_info) {
     }
 
     serial_write("Early memory-map analysis complete.\n");
-    serial_write("Physical page allocator, paging and scheduler are next.\n");
+
+    {
+        aios_frame_allocator_t allocator;
+        uint64_t first_frame = 0;
+        aios_frame_allocator_status_t status =
+            aios_frame_allocator_init(
+                &allocator,
+                (uint8_t *)(uintptr_t)boot_info->reserved[
+                    AIOS_BOOT_RESERVED_FRAME_BITMAP_ADDRESS],
+                (size_t)boot_info->reserved[
+                    AIOS_BOOT_RESERVED_FRAME_BITMAP_SIZE],
+                boot_info, NULL, 0);
+        if (status != AIOS_FRAME_ALLOCATOR_OK) {
+            serial_write("BOOT ERROR: physical frame allocator status ");
+            serial_write_hex((uint64_t)status);
+            serial_write(".\n");
+            for (;;) __asm__ volatile ("cli; hlt");
+        }
+        serial_write("Physical frame allocator ready; free 4 KiB pages: ");
+        serial_write_hex(allocator.free_frames);
+        serial_write(".\n");
+
+        status = aios_frame_allocator_alloc(&allocator, &first_frame);
+        if (status != AIOS_FRAME_ALLOCATOR_OK) {
+            serial_write("BOOT ERROR: unable to allocate initial physical page.\n");
+            for (;;) __asm__ volatile ("cli; hlt");
+        }
+        serial_write("First allocated physical page: ");
+        serial_write_hex(first_frame);
+        serial_write(".\n");
+    }
+
+    serial_write("Paging mapper is ready for controlled page-table activation.\n");
 
     for (;;) __asm__ volatile ("cli; hlt");
 }
