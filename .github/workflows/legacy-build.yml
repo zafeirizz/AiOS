@@ -53,6 +53,14 @@ jobs:
             -o /tmp/aios-uefi-memory-map-test
           /tmp/aios-uefi-memory-map-test
 
+      - name: Test ELF64 kernel image parser
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror \\
+            arch/x86_64/boot/uefi/elf64.c \\
+            arch/x86_64/tests/elf64_test.c \\
+            -o /tmp/aios-elf64-test
+          /tmp/aios-elf64-test
+
       - name: Build legacy ISO
         run: |
           make clean
