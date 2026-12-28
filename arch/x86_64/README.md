@@ -1,24 +1,36 @@
 # x86-64 platform
 
-This directory is reserved for the new x86-64 platform port. It is intentionally separate from the current 32-bit implementation under `kernel/`.
+This platform is separate from the legacy 32-bit implementation under
+`kernel/`. Its first code milestone is a freestanding ELF64 kernel image.
 
-## Planned responsibilities
+## Build
 
-- UEFI boot handoff contract (loader implementation may live under `boot/uefi/x86_64/`).
-- Long-mode CPU setup and architecture-specific register definitions.
-- GDT/TSS and IDT setup.
-- Interrupt controller and timer backend.
-- Page-table operations and TLB invalidation.
-- Context-switch and syscall entry/return assembly.
-- CPU feature discovery and per-CPU state.
+On a Linux x86-64 host with GCC and GNU binutils:
 
-## Rules
+```sh
+make -C arch/x86_64 clean all
+file arch/x86_64/build/kernel.elf
+readelf -h arch/x86_64/build/kernel.elf
+```
 
-- Use a dedicated x86-64 cross compiler/toolchain and 64-bit linker flags.
-- Do not link objects built with the legacy `-m32` flags.
-- Keep portable kernel policy outside this directory.
-- Use `uint64_t` for physical addresses and architecture-defined address types for virtual addresses.
-- Document calling conventions at every assembly/C boundary.
-- Add emulator tests before claiming a feature works.
+The output is an ELF64 x86-64 kernel linked at 1 MiB. It is not yet a
+bootable UEFI image: a UEFI PE32+ loader still needs to load this ELF image,
+collect the memory map and ACPI/framebuffer data, call ExitBootServices, and
+transfer control according to the handoff contract.
 
-The first milestone is a serial-only kernel booted by a PE32+ UEFI application under OVMF. The legacy GRUB/Multiboot2 build remains unchanged while this port is developed.
+## Entry contract
+
+The loader must enter in 64-bit long mode with paging enabled and pass a
+pointer to `aios_boot_info_t` in RDI. The kernel entry installs a 16 KiB
+stack, then calls the C early-init routine. The kernel currently initializes
+COM1 and validates the v1 handoff structure before halting.
+
+## Current implementation
+
+- Dedicated x86-64 assembly entry and stack.
+- Independent ELF64 linker script and build target.
+- Freestanding COM1 serial output.
+- Validation of boot-info magic, version, size and memory-map metadata.
+
+No legacy `-m32` objects are linked into this image. The next milestone is
+the PE32+ UEFI loader and an OVMF/QEMU boot test.
