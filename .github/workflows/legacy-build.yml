@@ -26,6 +26,12 @@ jobs:
             make nasm gcc-i686-linux-gnu binutils-i686-linux-gnu \
             grub-pc-bin xorriso mtools
 
+      - name: Build freestanding x86-64 kernel
+        run: make -C arch/x86_64 clean all
+
+      - name: Verify x86-64 kernel format
+        run: readelf -h arch/x86_64/build/kernel.elf | grep -E 'Class:.*ELF64|Machine:.*Advanced Micro Devices X86-64'
+
       - name: Validate x86-64 boot protocol layout
         run: |
           gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only \
