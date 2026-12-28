@@ -48,10 +48,27 @@ int main(void) {
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x800000,
         0xC000, UINT64_C(0x200)) == AIOS_PAGING_INVALID_FLAGS);
 
+    /* Inspect the installed leaf and all intermediate permissions. */
+    {
+        volatile uint64_t *pdpt = pages[1];
+        volatile uint64_t *pd = pages[2];
+        volatile uint64_t *pt = pages[3];
+        assert((pml4[0] & AIOS_X86_64_PAGE_ADDRESS_MASK) == 0x2000);
+        assert((pdpt[0] & AIOS_X86_64_PAGE_ADDRESS_MASK) == 0x3000);
+        assert((pd[2] & AIOS_X86_64_PAGE_ADDRESS_MASK) == 0x4000);
+        assert(pt[0] == (0x9000 | AIOS_X86_64_PAGE_PRESENT |
+                         AIOS_X86_64_PAGE_WRITABLE));
+    }
+
     /* A user mapping must mark every intermediate level user-accessible. */
     assert(aios_x86_64_map_page(&ops, 0x1000, 0x500000,
         0xD000, AIOS_X86_64_PAGE_USER) == AIOS_PAGING_OK);
     assert((pml4[0] & AIOS_X86_64_PAGE_USER) != 0);
+    assert((pages[1][0] & AIOS_X86_64_PAGE_USER) != 0);
+    assert((pages[2][2] & AIOS_X86_64_PAGE_USER) != 0);
+    assert((pages[3][256] & (AIOS_X86_64_PAGE_ADDRESS_MASK |
+        AIOS_X86_64_PAGE_PRESENT | AIOS_X86_64_PAGE_USER)) ==
+        (0xD000 | AIOS_X86_64_PAGE_PRESENT | AIOS_X86_64_PAGE_USER));
 
     puts("AiOS x86-64 paging tests passed.");
     return 0;
