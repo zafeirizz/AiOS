@@ -77,7 +77,7 @@ aios_elf64_parse(const void *file, size_t file_size, aios_elf64_image_t *image) 
             !add_ok(paddr, memsz, &pend) ||
             !add_ok(vaddr, memsz, &vend) ||
             (align > 1 && ((align & (align - 1)) != 0 ||
-                           (paddr % align) != (offset % align))))
+                           (vaddr % align) != (offset % align))))
             return AIOS_ELF64_BAD_SEGMENT;
 
         for (j = 0; j < loads; ++j) {
