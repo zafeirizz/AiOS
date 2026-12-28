@@ -76,7 +76,7 @@ int main(void) {
     regions[1].length = 200;
     regions[1].type = AIOS_MEMORY_USABLE;
     assert(aios_memory_map_analyze(&info, &summary) ==
-           AIOS_MEMORY_MAP_REGION_OVERFLOW);
+           AIOS_MEMORY_MAP_BAD_LAYOUT);
 
     /* Even non-overflowing descriptors may not overlap. */
     regions[0].base = 0x1000;
