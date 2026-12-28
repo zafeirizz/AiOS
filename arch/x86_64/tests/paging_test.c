@@ -1,0 +1,58 @@
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "../include/paging.h"
+
+#define TEST_PAGES 8
+static uint64_t pages[TEST_PAGES][512];
+static uint64_t next_page = 0x1000;
+
+static int allocate_page(void *context, uint64_t *physical) {
+    (void)context;
+    if (next_page >= 0x1000 + TEST_PAGES * 0x1000) return 0;
+    *physical = next_page;
+    next_page += 0x1000;
+    return 1;
+}
+
+static volatile uint64_t *resolve_page(void *context, uint64_t physical) {
+    size_t index;
+    (void)context;
+    if (physical < 0x1000 || (physical & 0xFFF) != 0) return NULL;
+    index = (size_t)((physical - 0x1000) / 0x1000);
+    if (index >= TEST_PAGES) return NULL;
+    return pages[index];
+}
+
+int main(void) {
+    aios_paging_operations_t ops = {NULL, allocate_page, resolve_page};
+    uint64_t flags = AIOS_X86_64_PAGE_WRITABLE;
+    volatile uint64_t *pml4 = pages[0];
+
+    assert(aios_x86_64_is_canonical(0));
+    assert(aios_x86_64_is_canonical(UINT64_C(0x00007FFFFFFFFFFF)));
+    assert(aios_x86_64_is_canonical(UINT64_C(0xFFFF800000000000)));
+    assert(!aios_x86_64_is_canonical(UINT64_C(0x0000800000000000)));
+    assert(!aios_x86_64_is_canonical(UINT64_C(0xFFFF7FFFFFFFFFFF)));
+
+    assert(aios_x86_64_map_page(&ops, 0x1000, 0x400000,
+        0x9000, flags) == AIOS_PAGING_OK);
+    assert(aios_x86_64_map_page(&ops, 0x1000, 0x400000,
+        0xA000, flags) == AIOS_PAGING_ALREADY_MAPPED);
+    assert(aios_x86_64_map_page(&ops, 0x1000,
+        UINT64_C(0x0000800000000000), 0xB000, flags) ==
+        AIOS_PAGING_NON_CANONICAL_ADDRESS);
+    assert(aios_x86_64_map_page(&ops, 0x1000, 0x400001,
+        0xB000, flags) == AIOS_PAGING_UNALIGNED_ADDRESS);
+    assert(aios_x86_64_map_page(&ops, 0x1000, 0x800000,
+        0xC000, UINT64_C(0x200)) == AIOS_PAGING_INVALID_FLAGS);
+
+    /* A user mapping must mark every intermediate level user-accessible. */
+    assert(aios_x86_64_map_page(&ops, 0x1000, 0x500000,
+        0xD000, AIOS_X86_64_PAGE_USER) == AIOS_PAGING_OK);
+    assert((pml4[0] & AIOS_X86_64_PAGE_USER) != 0);
+
+    puts("AiOS x86-64 paging tests passed.");
+    return 0;
+}
