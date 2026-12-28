@@ -59,9 +59,10 @@ interfaces after `ExitBootServices`.
 - COM1 early logging and boot-info validation.
 - Checked memory-map traversal, including extended/unaligned descriptor
   layouts, overlap rejection and overflow-safe usable-memory accounting.
-- Bitmap-backed 4 KiB physical frame allocator. It only marks complete pages
-  inside usable regions as free and rounds caller-supplied reserved ranges
-  outward to page boundaries.
+- Bitmap-backed 4 KiB physical frame allocator. The UEFI loader sizes and
+  allocates its bitmap from the highest usable physical address, passes it
+  through the boot protocol, and the kernel initializes it after validating
+  the firmware map. Only complete pages inside usable regions become free.
 - Four-level x86-64 page-table mapper for 4 KiB pages. It validates canonical
   virtual addresses, page alignment, physical-address width, leaf flags and
   existing mappings; it creates intermediate tables through caller-provided
@@ -71,8 +72,9 @@ interfaces after `ExitBootServices`.
 
 ## Deliberately not activated yet
 
-The frame allocator and page-table mapper are compiled into the kernel and
-host-tested, but are not yet used to replace the firmware's active page tables.
+The frame allocator is initialized during boot and allocates one test page.
+The page-table mapper is compiled into the kernel and host-tested, but is not
+yet used to replace the firmware's active page tables.
 That activation requires an explicit reservation/ownership plan for the
 kernel image, loader allocations, boot-info structure, memory-map storage,
 allocator bitmap, page-table pages, stack and framebuffer. It also requires
