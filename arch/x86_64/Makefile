@@ -11,9 +11,9 @@ CFLAGS := -std=c11 -O2 -march=x86-64 -mtune=generic \
 LDFLAGS := -nostdlib -z max-page-size=0x1000 -T linker.ld
 
 OBJECTS := $(BUILD)/entry.o $(BUILD)/gdt.o $(BUILD)/interrupts.o \
-           $(BUILD)/descriptor_tables.o $(BUILD)/early.o \
-           $(BUILD)/memory_map.o $(BUILD)/frame_allocator.o \
-           $(BUILD)/paging.o
+           $(BUILD)/descriptor_tables.o $(BUILD)/cpu_features.o \
+           $(BUILD)/early.o $(BUILD)/memory_map.o \
+           $(BUILD)/frame_allocator.o $(BUILD)/paging.o
 
 .PHONY: all clean
 all: $(BUILD)/kernel.elf
@@ -30,7 +30,10 @@ $(BUILD)/gdt.o: kernel/gdt.S | $(BUILD)
 $(BUILD)/interrupts.o: kernel/interrupts.S | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/descriptor_tables.o: kernel/descriptor_tables.c include/descriptor_tables.h | $(BUILD)
+$(BUILD)/descriptor_tables.o: kernel/descriptor_tables.c include/descriptor_tables.h include/cpu_features.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/cpu_features.o: kernel/cpu_features.c include/cpu_features.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/early.o: kernel/early.c include/boot_protocol.h include/memory_map.h include/frame_allocator.h include/descriptor_tables.h | $(BUILD)
