@@ -51,6 +51,14 @@ aios_paging_status_t aios_x86_64_map_page(
     uint64_t physical_address,
     uint64_t flags);
 
+/* Map an aligned 2 MiB page using a PDE with the PS bit set. */
+aios_paging_status_t aios_x86_64_map_large_page(
+    const aios_paging_operations_t *operations,
+    uint64_t root_physical,
+    uint64_t virtual_address,
+    uint64_t physical_address,
+    uint64_t flags);
+
 int aios_x86_64_is_canonical(uint64_t virtual_address);
 
 #endif
