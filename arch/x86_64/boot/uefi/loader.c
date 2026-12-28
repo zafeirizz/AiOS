@@ -126,7 +126,7 @@ static EFI_STATUS place_kernel(const void *file, const aios_elf64_image_t *elf,
                                    EfiLoaderData, (UINTN)pages, &address);
         if (EFI_ERROR(status)) return status;
         CopyMem((void *)(UINTN)s->physical_address,
-                bytes + (UINTN)s->file_offset, (UINTN)s->file_size);
+                (void *)(bytes + (UINTN)s->file_offset), (UINTN)s->file_size);
         if (s->memory_size > s->file_size)
             SetMem((void *)(UINTN)(s->physical_address + s->file_size),
                    (UINTN)(s->memory_size - s->file_size), 0);
