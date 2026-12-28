@@ -57,6 +57,9 @@ interfaces after `ExitBootServices`.
 - PE32+ UEFI loader with filesystem access, kernel placement, ACPI RSDP
   discovery, firmware memory-map conversion and ExitBootServices retry.
 - COM1 early logging and boot-info validation.
+- Dedicated kernel/user GDT descriptors, a 64-bit TSS with a kernel entry
+  stack, a 256-entry IDT, exception entry stubs and fatal exception reporting.
+  Double faults use a dedicated IST stack.
 - Checked memory-map traversal, including extended/unaligned descriptor
   layouts, overlap rejection and overflow-safe usable-memory accounting.
 - Bitmap-backed 4 KiB physical frame allocator. The UEFI loader sizes and
@@ -73,6 +76,8 @@ interfaces after `ExitBootServices`.
 ## Deliberately not activated yet
 
 The frame allocator is initialized during boot and allocates one test page.
+The kernel now installs its own GDT, TSS and IDT, but external IRQ delivery
+remains disabled and the PIC/APIC interrupt controller is not initialized.
 The page-table mapper is compiled into the kernel and host-tested, but is not
 yet used to replace the firmware's active page tables.
 That activation requires an explicit reservation/ownership plan for the
