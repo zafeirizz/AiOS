@@ -99,6 +99,11 @@ jobs:
       - name: Build PE32+ UEFI loader
         run: make -C arch/x86_64/boot/uefi clean all
 
+      - name: Verify UEFI application retains read-only data
+        run: |
+          strings -a arch/x86_64/boot/uefi/build/BOOTX64.EFI | grep -q "UEFI: entry"
+          objdump -h arch/x86_64/boot/uefi/build/BOOTX64.EFI
+
       - name: Verify UEFI loader baseline instruction set
         run: |
           if objdump -d arch/x86_64/boot/uefi/build/loader.o | \
