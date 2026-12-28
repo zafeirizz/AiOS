@@ -75,6 +75,16 @@ if ! grep -q "Early memory-map analysis complete." "$SERIAL"; then
     cat "$SERIAL"
     exit 1
 fi
+if ! grep -q "Physical frame allocator ready" "$SERIAL"; then
+    echo "Kernel did not initialize the physical frame allocator. Serial output:"
+    cat "$SERIAL"
+    exit 1
+fi
+if ! grep -q "First allocated physical page:" "$SERIAL"; then
+    echo "Kernel did not allocate its first physical page. Serial output:"
+    cat "$SERIAL"
+    exit 1
+fi
 
 cat "$SERIAL"
 echo "AiOS UEFI/OVMF smoke test passed."
