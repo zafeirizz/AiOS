@@ -21,12 +21,12 @@ int main(void) {
     aios_memory_region_t out[2];
     size_t count = 0;
 
-    descriptor(map,7,0x100000,0x100,UINT64_C(0x8));
+    descriptor(map,7,0x100000,0x100,UINT64_C(0x100000008));
     descriptor(map+48,4,0x300000,0x20,UINT64_C(0x20000));
     assert(aios_uefi_memory_map_convert(map,sizeof(map),48,out,2,&count)==AIOS_UEFI_MAP_OK);
     assert(count==2);
     assert(out[0].base==0x100000 && out[0].length==0x100000);
-    assert(out[0].type==AIOS_MEMORY_USABLE && out[0].attributes==8);
+    assert(out[0].type==AIOS_MEMORY_USABLE && out[0].attributes==UINT64_C(0x100000008));
     assert(out[1].type==AIOS_MEMORY_LOADER_RECLAIM);
 
     assert(aios_uefi_memory_map_convert(map,sizeof(map),48,out,1,&count)==AIOS_UEFI_MAP_OUTPUT_TOO_SMALL);
