@@ -47,9 +47,9 @@ jobs:
 
       - name: Test UEFI memory map conversion
         run: |
-          gcc -std=c11 -Wall -Wextra -Werror \\
-            arch/x86_64/boot/uefi/uefi_memory_map.c \\
-            arch/x86_64/tests/uefi_memory_map_test.c \\
+          gcc -std=c11 -Wall -Wextra -Werror \
+            arch/x86_64/boot/uefi/uefi_memory_map.c \
+            arch/x86_64/tests/uefi_memory_map_test.c \
             -o /tmp/aios-uefi-memory-map-test
           /tmp/aios-uefi-memory-map-test
 
